@@ -18,8 +18,9 @@ THIS : 'this' ;
 NEW : 'new' ;
 NULL : 'null' ;
 
-INTEGER : [0-9]+ ;
-ID : [a-zA-Z_][a-zA-Z_0-9]* ;
+IF : 'if' ;
+ELSE : 'else' ;
+WHILE : 'while' ;
 
 PLUS : '+' ;
 MULT : '*' ;
@@ -46,14 +47,14 @@ GT : '>' ;
 GEQ : '>=' ;
 EXCLAMATION : '!' ;
 
+INTEGER : [0-9]+ ;
+ID : [a-zA-Z_][a-zA-Z_0-9]* ;
+
 COMMENT : '//' ~[\r\n]* -> skip ;
 COMMENT_MULT : '/*' .*? '*/' -> skip ;
 
 WS : [ \t\n\r\f]+ -> skip ;
 
-IF : 'if' ;
-ELSE : 'else' ;
-WHILE : 'while' ;
 
 program
     : importDecl* classDecl EOF
