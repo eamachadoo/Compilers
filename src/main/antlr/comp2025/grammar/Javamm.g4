@@ -22,7 +22,7 @@ importDecl
     ;
 
 classDecl
-    : 'class' name=ID ('extends' parent=ID)? '{' (varDecl)* methodDecl* '}'
+    : 'class' name=ID ('extends' super=ID)? '{' (varDecl)* methodDecl* '}'
     ;
 
 varDecl
@@ -30,19 +30,19 @@ varDecl
     ;
 
 type
-    : val = 'int'
+    : name = 'int'
     | type '.' '.' '.'
     | type '[' ']'
-    | val = 'boolean'
-    | val = 'String'
-    | val = 'void'
-    | val = 'static'
+    | name = 'boolean'
+    | name = 'String'
+    | name = 'void'
+    | name = 'static'
     | name = ID
     ;
 
 methodDecl locals[boolean isPublic=false]
-    : ('public')? param '(' (param (',' param)*)? ')' '{' (varDecl)* (stmt)* stmt '}'
-    | ('public')? 'static' 'void' name=ID '(' 'String' '[' ']' name=ID ')' '{' (varDecl)* (stmt)* '}'
+    : ('public')? type name=ID '(' (param (',' param)*)? ')' '{' (varDecl)* (stmt)* stmt '}'
+    | ('public')? 'static' type name=ID '(' 'String' '[' ']' name=ID ')' '{' (varDecl)* (stmt)* '}'
     ;
 
 param

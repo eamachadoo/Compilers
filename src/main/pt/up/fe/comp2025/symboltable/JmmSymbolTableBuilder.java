@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static pt.up.fe.comp2025.JavammParser.ID;
 import static pt.up.fe.comp2025.ast.Kind.*;
 
 public class JmmSymbolTableBuilder {
@@ -46,8 +47,11 @@ public class JmmSymbolTableBuilder {
         var returnTypes = buildReturnTypes(classDecl);
         var params = buildParams(classDecl);
         var locals = buildLocals(classDecl);
+        var fields = buildFields(classDecl);
+        var imports = buildImports(root);
+        var superClass = classDecl.get("super");
 
-        return new JmmSymbolTable(className, methods, returnTypes, params, locals);
+        return new JmmSymbolTable(className, methods, returnTypes, params, locals, fields, imports, superClass);
     }
 
 
@@ -56,8 +60,8 @@ public class JmmSymbolTableBuilder {
 
         for (var method : classDecl.getChildren(METHOD_DECL)) {
             var name = method.get("name");
-            // TODO: After you add more types besides 'int', you will have to update this
-            var returnType = TypeUtils.newIntType();
+            var typeNodes = method.getChildren(TYPE);
+            var returnType = TypeUtils.convertType(typeNodes.getFirst());
             map.put(name, returnType);
         }
 
@@ -71,8 +75,11 @@ public class JmmSymbolTableBuilder {
         for (var method : classDecl.getChildren(METHOD_DECL)) {
             var name = method.get("name");
             var params = method.getChildren(PARAM).stream()
-                    // TODO: When you support new types, this code has to be updated
-                    .map(param -> new Symbol(TypeUtils.newIntType(), param.get("name")))
+                    .map(param -> {
+                        var typeNode = param.getChildren(TYPE);
+                        var type = TypeUtils.convertType(typeNode.getFirst());
+                        return new Symbol(type, param.get("name"));
+                    })
                     .toList();
 
             map.put(name, params);
@@ -82,16 +89,18 @@ public class JmmSymbolTableBuilder {
     }
 
     private Map<String, List<Symbol>> buildLocals(JmmNode classDecl) {
-
-        var map = new HashMap<String, List<Symbol>>();
+        Map<String, List<Symbol>> map = new HashMap<>();
 
         for (var method : classDecl.getChildren(METHOD_DECL)) {
             var name = method.get("name");
             var locals = method.getChildren(VAR_DECL).stream()
-                    // TODO: When you support new types, this code has to be updated
-                    .map(varDecl -> new Symbol(TypeUtils.newIntType(), varDecl.get("name")))
+                    .map(varDecl -> {
+                        var typeNodes = varDecl.getChildren(TYPE);
+                        var typeNode = typeNodes.getFirst();
+                        var type = TypeUtils.convertType(typeNode);
+                        return new Symbol(type, varDecl.get("name"));
+                    })
                     .toList();
-
 
             map.put(name, locals);
         }
@@ -108,5 +117,32 @@ public class JmmSymbolTableBuilder {
         return methods;
     }
 
+
+    private List<String> buildImports(JmmNode root) {
+        return root.getChildren(IMPORT_DECL).stream()
+                .map(importNode -> {
+                    var importParts = importNode.getChildren(ID);
+                    var importPath = new StringBuilder();
+                    for (var part : importParts) {
+                        if (!importPath.isEmpty()) {
+                            importPath.append(".");
+                        }
+                        importPath.append(part.get("name"));
+                    }
+                    return importPath.toString();
+                })
+                .toList();
+    }
+
+    private List<Symbol> buildFields(JmmNode classDecl) {
+        return classDecl.getChildren(VAR_DECL).stream()
+                .map(varDecl -> {
+                    var typeNodes = varDecl.getChildren(TYPE);
+                    var typeNode = typeNodes.getFirst();
+                    var type = TypeUtils.convertType(typeNode);
+                    return new Symbol(type, varDecl.get("name"));
+                })
+                .toList();
+    }
 
 }
