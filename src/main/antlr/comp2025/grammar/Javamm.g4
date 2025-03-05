@@ -4,68 +4,79 @@ grammar Javamm;
     package pt.up.fe.comp2025;
 }
 
+// Keywords
+IMPORT : 'import' ;
 CLASS : 'class' ;
-INT : 'int' ;
-STATIC : 'static' ;
-STRING : 'String' ;
+EXTENDS : 'extends' ;
 PUBLIC : 'public' ;
-RETURN : 'return' ;
-BOOLEAN : 'boolean' ;
+STATIC : 'static' ;
 VOID : 'void' ;
-TRUE : 'true' ;
-FALSE : 'false' ;
-THIS : 'this' ;
-NEW : 'new' ;
-NULL : 'null' ;
-
+INT : 'int' ;
+BOOLEAN : 'boolean' ;
+STRING : 'String' ;
 IF : 'if' ;
 ELSE : 'else' ;
 WHILE : 'while' ;
+RETURN : 'return' ;
 
-PLUS : '+' ;
-MULT : '*' ;
-MINUS : '-' ;
-DIV : '/' ;
-
+// Symbols
 LPAREN : '(' ;
 RPAREN : ')' ;
 LBRACE : '{' ;
 RBRACE : '}' ;
-LSQUARE : '[' ;
-RSQUARE : ']' ;
+LBRACK : '[' ;
+RBRACK : ']' ;
 SEMICOLON : ';' ;
-ASSIGN : '=' ;
+COMMA : ',' ;
 DOT : '.' ;
+
+// Operators
+EQUAL : '=' ;
+NOT : '!' ;
+
+GT : '>' ;
+LT : '<' ;
+GE : '>=' ;
+LE : '<=' ;
+EQ : '==' ;
+NE : '!=' ;
 
 AND : '&&' ;
 OR : '||' ;
-EQ : '==' ;
-NEQ : '!=' ;
-LT : '<' ;
-LEQ : '<=' ;
-GT : '>' ;
-GEQ : '>=' ;
-EXCLAMATION : '!' ;
 
-INTEGER : [0-9]+ ;
+ADD : '+' ;
+SUB : '-' ;
+MUL : '*' ;
+DIV : '/' ;
+
+// Other
+NEW : 'new' ;
+LENGTH : 'length' ;
+TRUE : 'true' ;
+FALSE : 'false' ;
+NULL : 'null' ;
+THIS : 'this' ;
+
+// Literals and Identifiers
+INTEGER : '0' | [1-9] [0-9]* ;
 ID : [a-zA-Z_][a-zA-Z_0-9]* ;
 
+// Comments and Whitespace
 COMMENT : '//' ~[\r\n]* -> skip ;
 COMMENT_MULT : '/*' .*? '*/' -> skip ;
-
 WS : [ \t\n\r\f]+ -> skip ;
 
-
+// Grammar Rules
 program
-    : importDecl* classDecl EOF
+    : (importDecl)* classDecl EOF
     ;
 
 importDecl
-    : 'import' ID (DOT ID)* SEMICOLON
+    : IMPORT name+=ID (DOT name+=ID)* SEMICOLON #ImportDeclaration
     ;
 
 classDecl
-    : CLASS name=ID ('extends' parent=ID)? LBRACE (varDecl)* methodDecl* RBRACE
+    : CLASS name=ID (EXTENDS sname=ID)? LBRACE (varDecl)* methodDecl* RBRACE #ClassDeclaration
     ;
 
 varDecl
@@ -73,17 +84,19 @@ varDecl
     ;
 
 type
-    : INT
-    | INT DOT DOT DOT
-    | INT LSQUARE RSQUARE
-    | BOOLEAN
-    | STRING
-    | name = ID
+    : name=INT                                  #IntType
+    | type DOT DOT DOT                          #VarargsType
+    | type LBRACK RBRACK                        #ArrayType
+    | name=BOOLEAN                              #BooleanType
+    | name=STRING                               #StringType
+    | name=VOID                                 #VoidType
+    | name=STATIC                               #StaticType
+    | name=ID                                   #CustomType
     ;
 
 methodDecl locals[boolean isPublic=false]
-    : (PUBLIC)? param LPAREN (param (',' param)*)? RPAREN LBRACE (varDecl)* stmt* RBRACE
-    | (PUBLIC)? STATIC VOID name=ID LPAREN STRING LSQUARE RSQUARE name=ID RPAREN LBRACE (varDecl)* stmt* RBRACE
+    : (PUBLIC)? type name=ID LPAREN (param (COMMA param)*)? RPAREN LBRACE (varDecl)* (stmt)* stmt RBRACE
+    | (PUBLIC)? STATIC type name=ID LPAREN STRING LBRACK RBRACK name=ID RPAREN LBRACE (varDecl)* (stmt)* RBRACE
     ;
 
 param
@@ -96,28 +109,28 @@ stmt
     | WHILE LPAREN expr RPAREN stmt                 #WhileStmt
     | RETURN expr SEMICOLON                         #ReturnStmt
     | expr SEMICOLON                                #ExprStmt
-    | ID ASSIGN expr SEMICOLON                      #AssignStmt
-    | ID LSQUARE expr RSQUARE ASSIGN expr SEMICOLON #ArrayAssignStmt
+    | ID EQUAL expr SEMICOLON                       #AssignStmt
+    | ID LBRACK expr RBRACK EQUAL expr SEMICOLON    #ArrayAssignStmt
     ;
 
 expr
-    : expr op=(PLUS | MINUS) expr                   #BinaryOp
-    | expr op=(MULT | DIV) expr                     #BinaryOp
-    | expr op=(EQ | NEQ | LT | LEQ | GT | GEQ) expr #BooleanOP
-    | expr op=(AND | OR) expr                       #BooleanOP
-    | expr (LSQUARE expr RSQUARE)+                  #ArrayAccess
-    | expr DOT ID LPAREN (expr (',' expr)*)? RPAREN #MethodCall
-    | expr DOT ID                                   #PropertyAccess
-    | NEW ID LPAREN RPAREN                          #NewObject
-    | NEW type LSQUARE expr RSQUARE                 #NewArray
-    | EXCLAMATION expr                              #Not
-    | LSQUARE (expr (',' expr)*)? RSQUARE           #Array
-    | value = INTEGER                               #Integer
-    | value = TRUE                                  #Boolean
-    | value = FALSE                                 #Boolean
-    | value = NULL                                  #Null
-    | name = ID                                     #Identifier
-    | LPAREN expr RPAREN                            #Parentheses
-    | THIS                                          #This
+    : expr op=(MUL | DIV) expr                                  #BinaryOp
+    | expr op=(ADD | SUB) expr                                  #BinaryOp
+    | expr op=(EQ | NE | LT | LE | GT | GE) expr                #BooleanOP
+    | expr op=(AND | OR) expr                                   #BooleanOP
+    | expr LBRACK expr RBRACK                                   #ArrayAccess
+    | expr DOT ID LPAREN (expr (COMMA expr)*)? RPAREN           #MethodCall
+    | expr DOT name=ID                                          #PropertyAccess
+    | expr DOT LENGTH                                           #Length
+    | NEW ID LPAREN RPAREN                                      #NewObject
+    | NEW type LBRACK expr RBRACK                               #NewArray
+    | NOT expr                                                  #Not
+    | LBRACK (expr (COMMA expr)*)? RBRACK                       #Array
+    | value = INTEGER                                           #Integer
+    | value = TRUE                                              #Boolean
+    | value = FALSE                                             #Boolean
+    | value = NULL                                              #Null
+    | name = ID                                                 #Identifier
+    | LPAREN expr RPAREN                                        #Parentheses
+    | THIS                                                      #This
     ;
-

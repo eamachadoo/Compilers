@@ -22,12 +22,18 @@ public class TypeUtils {
     }
 
     public static Type convertType(JmmNode typeNode) {
+        String typeName;
 
-        // TODO: When you support new types, this must be updated
-        var name = typeNode.get("name");
-        var isArray = false;
+        if (typeNode.getKind().equals("ArrayType")) {
+            var baseTypeNode = typeNode.getChild(0);
+            typeName = baseTypeNode.get("name");
+        } else {
+            typeName = typeNode.get("name");
+        }
 
-        return new Type(name, isArray);
+        boolean isArray = typeNode.getKind().equals("ArrayType") || typeNode.getKind().equals("VarargsType");
+
+        return new Type(typeName, isArray);
     }
 
 
