@@ -38,10 +38,8 @@ public class JmmSymbolTableBuilder {
     public JmmSymbolTable build(JmmNode root) {
         reports = new ArrayList<>();
 
-        // Ensure the root node is a PROGRAM node
         SpecsCheck.checkArgument(Kind.PROGRAM.check(root), () -> "Expected a PROGRAM node: " + root);
 
-        // Find the CLASS_DECL node (first child of PROGRAM)
         var classDecl = root.getChildren().stream()
                 .filter(child -> Kind.CLASS_DECL.check(child))
                 .findFirst()
@@ -53,7 +51,7 @@ public class JmmSymbolTableBuilder {
         var returnTypes = buildReturnTypes(classDecl);
         var params = buildParams(classDecl);
         var locals = buildLocals(classDecl);
-        var imports = buildImports(root); // Pass the root node to buildImports
+        var imports = buildImports(root);
         var fields = buildFields(classDecl);
 
         return new JmmSymbolTable(className, superClass, methods, returnTypes, params, locals, imports, fields);
