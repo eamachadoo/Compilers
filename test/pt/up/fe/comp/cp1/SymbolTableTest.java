@@ -87,6 +87,7 @@ public class SymbolTableTest {
         for (var m : methods) {
             var ret = st.getReturnType(m);
             var numParameters = st.getParameters(m).size();
+            System.out.println("Method: " + m + ", Return Type: " + ret.getName() + ", Parameters: " + numParameters);
             switch (ret.getName()) {
                 case "MethodsAndFields":
                     checkObj++;

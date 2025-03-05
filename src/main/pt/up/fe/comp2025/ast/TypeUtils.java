@@ -26,7 +26,7 @@ public class TypeUtils {
 
         if (typeNode.getKind().equals("ArrayType")) {
             var baseTypeNode = typeNode.getChild(0);
-            typeName = baseTypeNode.get("name") + "[]";
+            typeName = baseTypeNode.get("name");
         } else {
             typeName = typeNode.get("name");
         }
