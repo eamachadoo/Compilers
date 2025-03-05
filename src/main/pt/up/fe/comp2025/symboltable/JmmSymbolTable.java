@@ -12,37 +12,37 @@ import java.util.stream.Collectors;
 public class JmmSymbolTable extends AJmmSymbolTable {
 
     private final String className;
+    private final String superClass;
     private final List<String> methods;
     private final Map<String, Type> returnTypes;
     private final Map<String, List<Symbol>> params;
     private final Map<String, List<Symbol>> locals;
-    private final List<Symbol> fields;
     private final List<String> imports;
-    private final String superClass;
+    private final List<Symbol> fields;
 
 
     public JmmSymbolTable(String className,
+                          String superClass,
                           List<String> methods,
                           Map<String, Type> returnTypes,
                           Map<String, List<Symbol>> params,
                           Map<String, List<Symbol>> locals,
-                          List<Symbol> fields,
                           List<String> imports,
-                          String superClass) {
+                          List<Symbol> fields) {
 
         this.className = className;
+        this.superClass = superClass;
         this.methods = methods;
         this.returnTypes = returnTypes;
         this.params = params;
         this.locals = locals;
-        this.fields = fields;
         this.imports = imports;
-        this.superClass = superClass;
+        this.fields = fields;
     }
 
     @Override
     public List<String> getImports() {
-        return imports;
+        return Collections.unmodifiableList(imports);
     }
 
     @Override
@@ -57,13 +57,13 @@ public class JmmSymbolTable extends AJmmSymbolTable {
 
     @Override
     public List<Symbol> getFields() {
-        return fields;
+        return Collections.unmodifiableList(fields);
     }
 
 
     @Override
     public List<String> getMethods() {
-        return methods;
+        return Collections.unmodifiableList(methods);
     }
 
 
@@ -74,17 +74,18 @@ public class JmmSymbolTable extends AJmmSymbolTable {
 
     @Override
     public List<Symbol> getParameters(String methodSignature) {
-        return params.get(methodSignature);
+        return Collections.unmodifiableList(params.get(methodSignature));
     }
 
     @Override
     public List<Symbol> getLocalVariables(String methodSignature) {
-        return locals.get(methodSignature);
+        return Collections.unmodifiableList(locals.get(methodSignature));
     }
 
     @Override
     public String toString() {
         return print();
     }
+
 
 }

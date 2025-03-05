@@ -4,7 +4,56 @@ grammar Javamm;
     package pt.up.fe.comp2025;
 }
 
-INTEGER : [0-9]+ ;
+IMPORT : 'import' ;
+CLASS : 'class' ;
+EXTENDS : 'extends' ;
+PUBLIC : 'public' ;
+STATIC : 'static' ;
+VOID : 'void' ;
+INT : 'int' ;
+BOOLEAN : 'boolean' ;
+STRING : 'String' ;
+IF : 'if' ;
+ELSE : 'else' ;
+WHILE : 'while' ;
+RETURN : 'return' ;
+
+LPAREN : '(' ;
+RPAREN : ')' ;
+LBRACE : '{' ;
+RBRACE : '}' ;
+LBRACK : '[' ;
+RBRACK : ']' ;
+SEMICOLON : ';' ;
+COMMA : ',' ;
+DOT : '.' ;
+
+EQUAL : '=' ;
+NOT : '!' ;
+
+GT : '>' ;
+LT : '<' ;
+GE : '>=' ;
+LE : '<=' ;
+EQ : '==' ;
+NE : '!=' ;
+
+AND : '&&' ;
+OR : '||' ;
+
+ADD : '+' ;
+SUB : '-' ;
+MUL : '*' ;
+DIV : '/' ;
+
+NEW : 'new' ;
+LENGTH : 'length' ;
+TRUE : 'true' ;
+FALSE : 'false' ;
+NULL : 'null' ;
+THIS : 'this' ;
+
+INTEGER : '0' | [1-9] [0-9]* ;
 ID : [a-zA-Z_][a-zA-Z_0-9]* ;
 
 COMMENT : '//' ~[\r\n]* -> skip ;
@@ -18,31 +67,31 @@ program
     ;
 
 importDecl
-    : 'import' ID ('.' ID)* ';'
+    : IMPORT name+=ID (DOT name+=ID)* SEMICOLON #ImportDeclaration
     ;
 
 classDecl
-    : 'class' name=ID ('extends' extended=ID)? '{' (varDecl)* methodDecl* '}'
+    : CLASS name=ID (EXTENDS extended=ID)? LBRACE (varDecl)* methodDecl* RBRACE #ClassDeclaration
     ;
 
 varDecl
-    : type name=ID ';'
+    : type name=ID SEMICOLON
     ;
 
 type
-    : name = 'int'
-    | type '.' '.' '.'
-    | type '[' ']'
-    | name = 'boolean'
-    | name = 'String'
-    | name = 'void'
-    | name = 'static'
-    | name = ID
+    : name=INT
+    | type DOT DOT DOT
+    | type LBRACK RBRACK
+    | name=BOOLEAN
+    | name=STRING
+    | name=VOID
+    | name=STATIC
+    | name=ID
     ;
 
 methodDecl locals[boolean isPublic=false]
-    : ('public')? type name=ID '(' (param (',' param)*)? ')' '{' (varDecl)* (stmt)* stmt '}'
-    | ('public')? 'static' type name=ID '(' 'String' '[' ']' name=ID ')' '{' (varDecl)* (stmt)* '}'
+    : (PUBLIC)? type name=ID LPAREN (param (COMMA param)*)? RPAREN LBRACE (varDecl)* (stmt)* stmt RBRACE
+    | (PUBLIC)? STATIC type name=ID LPAREN STRING LBRACK RBRACK name=ID RPAREN LBRACE (varDecl)* (stmt)* RBRACE
     ;
 
 param
@@ -50,34 +99,34 @@ param
     ;
 
 stmt
-    : '{' (stmt)* '}'                               #BlockStmt
-    | 'if' '(' expr ')' stmt ('else' stmt)?         #IfStmt
-    | 'while' '(' expr ')' stmt                     #WhileStmt
-    | 'return' expr ';'                             #ReturnStmt
-    | expr ';'                                      #ExprStmt
-    | ID '=' expr ';'                               #AssignStmt
-    | ID '[' expr ']' '=' expr ';'                  #ArrayAssignStmt
+    : LBRACE (stmt)* LBRACE                               #BlockStmt
+    | IF LPAREN expr RPAREN stmt (ELSE stmt)?         #IfStmt
+    | WHILE LPAREN expr RPAREN stmt                     #WhileStmt
+    | RETURN expr SEMICOLON                             #ReturnStmt
+    | expr SEMICOLON                                      #ExprStmt
+    | ID EQUAL expr SEMICOLON                              #AssignStmt
+    | ID LBRACK expr RBRACK EQUAL expr SEMICOLON                  #ArrayAssignStmt
     ;
 
 expr
-    : expr op=('*' | '/') expr                                  #BinaryOp
-    | expr op=('+' | '-') expr                                  #BinaryOp
-    | expr op=('==' | '!=' | '<' | '<=' | '>' | '>=') expr      #BooleanOP
-    | expr op=('&&' | '||') expr                                #BooleanOP
-    | expr '[' expr ']'                                         #ArrayAccess
-    | expr '.' ID '(' (expr (',' expr)*)? ')'                   #MethodCall
-    | expr '.' ID                                               #PropertyAccess
-    | expr '.' 'length'                                         #Length
-    | 'new' ID '(' ')'                                          #NewObject
-    | 'new' type '[' expr ']'                                   #NewArray
-    | '!' expr                                                  #Not
-    | '[' (expr (',' expr)*)? ']'                               #Array
+    : expr op=(MUL | DIV) expr                                  #BinaryOp
+    | expr op=(ADD | SUB) expr                                  #BinaryOp
+    | expr op=(EQ | NE | LT | LE | GT | GE) expr      #BooleanOP
+    | expr op=(AND | OR) expr                                #BooleanOP
+    | expr LBRACK expr RBRACK                                         #ArrayAccess
+    | expr DOT ID LPAREN (expr (COMMA expr)*)? RPAREN                   #MethodCall
+    | expr DOT name=ID                                               #PropertyAccess
+    | expr DOT LENGTH                                         #Length
+    | NEW ID LPAREN RPAREN                                          #NewObject
+    | NEW type LBRACK expr RBRACK                                   #NewArray
+    | NOT expr                                                  #Not
+    | LBRACK (expr (COMMA expr)*)? RBRACK                               #Array
     | value = INTEGER                                           #Integer
-    | value = 'true'                                            #Boolean
-    | value = 'false'                                           #Boolean
-    | value = 'null'                                            #Null
+    | value = TRUE                                           #Boolean
+    | value = FALSE                                          #Boolean
+    | value = NULL                                            #Null
     | name = ID                                                 #Identifier
-    | '(' expr ')'                                              #Parentheses
-    | 'this'                                                    #This
+    | LPAREN expr RPAREN                                              #Parentheses
+    | THIS                                                    #This
     ;
 
