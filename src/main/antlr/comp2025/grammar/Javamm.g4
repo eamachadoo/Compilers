@@ -4,6 +4,7 @@ grammar Javamm;
     package pt.up.fe.comp2025;
 }
 
+// Keywords
 IMPORT : 'import' ;
 CLASS : 'class' ;
 EXTENDS : 'extends' ;
@@ -18,6 +19,7 @@ ELSE : 'else' ;
 WHILE : 'while' ;
 RETURN : 'return' ;
 
+// Symbols
 LPAREN : '(' ;
 RPAREN : ')' ;
 LBRACE : '{' ;
@@ -28,6 +30,7 @@ SEMICOLON : ';' ;
 COMMA : ',' ;
 DOT : '.' ;
 
+// Operators
 EQUAL : '=' ;
 NOT : '!' ;
 
@@ -46,6 +49,7 @@ SUB : '-' ;
 MUL : '*' ;
 DIV : '/' ;
 
+// Other
 NEW : 'new' ;
 LENGTH : 'length' ;
 TRUE : 'true' ;
@@ -53,15 +57,16 @@ FALSE : 'false' ;
 NULL : 'null' ;
 THIS : 'this' ;
 
+// Literals and Identifiers
 INTEGER : '0' | [1-9] [0-9]* ;
 ID : [a-zA-Z_][a-zA-Z_0-9]* ;
 
+// Comments and Whitespace
 COMMENT : '//' ~[\r\n]* -> skip ;
 COMMENT_MULT : '/*' .*? '*/' -> skip ;
-
 WS : [ \t\n\r\f]+ -> skip ;
 
-
+// Grammar Rules
 program
     : (importDecl)* classDecl EOF
     ;
@@ -71,7 +76,7 @@ importDecl
     ;
 
 classDecl
-    : CLASS name=ID (EXTENDS extended=ID)? LBRACE (varDecl)* methodDecl* RBRACE #ClassDeclaration
+    : CLASS name=ID (EXTENDS sname=ID)? LBRACE (varDecl)* methodDecl* RBRACE #ClassDeclaration
     ;
 
 varDecl
@@ -99,34 +104,33 @@ param
     ;
 
 stmt
-    : LBRACE (stmt)* LBRACE                               #BlockStmt
-    | IF LPAREN expr RPAREN stmt (ELSE stmt)?         #IfStmt
-    | WHILE LPAREN expr RPAREN stmt                     #WhileStmt
-    | RETURN expr SEMICOLON                             #ReturnStmt
-    | expr SEMICOLON                                      #ExprStmt
-    | ID EQUAL expr SEMICOLON                              #AssignStmt
-    | ID LBRACK expr RBRACK EQUAL expr SEMICOLON                  #ArrayAssignStmt
+    : LBRACE (stmt)* RBRACE                         #BlockStmt
+    | IF LPAREN expr RPAREN stmt (ELSE stmt)?       #IfStmt
+    | WHILE LPAREN expr RPAREN stmt                 #WhileStmt
+    | RETURN expr SEMICOLON                         #ReturnStmt
+    | expr SEMICOLON                                #ExprStmt
+    | ID EQUAL expr SEMICOLON                       #AssignStmt
+    | ID LBRACK expr RBRACK EQUAL expr SEMICOLON    #ArrayAssignStmt
     ;
 
 expr
     : expr op=(MUL | DIV) expr                                  #BinaryOp
     | expr op=(ADD | SUB) expr                                  #BinaryOp
-    | expr op=(EQ | NE | LT | LE | GT | GE) expr      #BooleanOP
-    | expr op=(AND | OR) expr                                #BooleanOP
-    | expr LBRACK expr RBRACK                                         #ArrayAccess
-    | expr DOT ID LPAREN (expr (COMMA expr)*)? RPAREN                   #MethodCall
-    | expr DOT name=ID                                               #PropertyAccess
-    | expr DOT LENGTH                                         #Length
-    | NEW ID LPAREN RPAREN                                          #NewObject
-    | NEW type LBRACK expr RBRACK                                   #NewArray
+    | expr op=(EQ | NE | LT | LE | GT | GE) expr                #BooleanOP
+    | expr op=(AND | OR) expr                                   #BooleanOP
+    | expr LBRACK expr RBRACK                                   #ArrayAccess
+    | expr DOT ID LPAREN (expr (COMMA expr)*)? RPAREN           #MethodCall
+    | expr DOT name=ID                                          #PropertyAccess
+    | expr DOT LENGTH                                           #Length
+    | NEW ID LPAREN RPAREN                                      #NewObject
+    | NEW type LBRACK expr RBRACK                               #NewArray
     | NOT expr                                                  #Not
-    | LBRACK (expr (COMMA expr)*)? RBRACK                               #Array
+    | LBRACK (expr (COMMA expr)*)? RBRACK                       #Array
     | value = INTEGER                                           #Integer
-    | value = TRUE                                           #Boolean
-    | value = FALSE                                          #Boolean
-    | value = NULL                                            #Null
+    | value = TRUE                                              #Boolean
+    | value = FALSE                                             #Boolean
+    | value = NULL                                              #Null
     | name = ID                                                 #Identifier
-    | LPAREN expr RPAREN                                              #Parentheses
-    | THIS                                                    #This
+    | LPAREN expr RPAREN                                        #Parentheses
+    | THIS                                                      #This
     ;
-
