@@ -22,7 +22,7 @@ importDecl
     ;
 
 classDecl
-    : 'class' name=ID ('extends' super=ID)? '{' (varDecl)* methodDecl* '}'
+    : 'class' name=ID ('extends' extended=ID)? '{' (varDecl)* methodDecl* '}'
     ;
 
 varDecl
