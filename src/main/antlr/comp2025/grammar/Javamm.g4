@@ -84,14 +84,14 @@ varDecl
     ;
 
 type
-    : name=INT
-    | type DOT DOT DOT
-    | type LBRACK RBRACK
-    | name=BOOLEAN
-    | name=STRING
-    | name=VOID
-    | name=STATIC
-    | name=ID
+    : name=INT                                  #IntType
+    | type DOT DOT DOT                          #VarargsType
+    | type LBRACK RBRACK                        #ArrayType
+    | name=BOOLEAN                              #BooleanType
+    | name=STRING                               #StringType
+    | name=VOID                                 #VoidType
+    | name=STATIC                               #StaticType
+    | name=ID                                   #CustomType
     ;
 
 methodDecl locals[boolean isPublic=false]

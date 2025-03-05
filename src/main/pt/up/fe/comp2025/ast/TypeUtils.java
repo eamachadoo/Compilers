@@ -22,13 +22,17 @@ public class TypeUtils {
     }
 
     public static Type convertType(JmmNode typeNode) {
-        // Get the type name from the node
-        String typeName = typeNode.get("name");
+        String typeName;
 
-        // Check if the type is an array
-        boolean isArray = typeNode.getKind().equals("ArrayType");
+        if (typeNode.getKind().equals("ArrayType")) {
+            var baseTypeNode = typeNode.getChild(0);
+            typeName = baseTypeNode.get("name") + "[]";
+        } else {
+            typeName = typeNode.get("name");
+        }
 
-        // Create and return the Type object
+        boolean isArray = typeNode.getKind().equals("ArrayType") || typeNode.getKind().equals("VarargsType");
+
         return new Type(typeName, isArray);
     }
 
