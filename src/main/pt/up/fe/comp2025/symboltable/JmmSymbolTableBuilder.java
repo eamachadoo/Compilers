@@ -49,7 +49,7 @@ public class JmmSymbolTableBuilder {
         var locals = buildLocals(classDecl);
         var fields = buildFields(classDecl);
         var imports = buildImports(root);
-        var superClass = classDecl.get("super");
+        var superClass = classDecl.get("extended");
 
         return new JmmSymbolTable(className, methods, returnTypes, params, locals, fields, imports, superClass);
     }
