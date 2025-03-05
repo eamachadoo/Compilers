@@ -36,19 +36,24 @@ public class JmmSymbolTableBuilder {
     }
 
     public JmmSymbolTable build(JmmNode root) {
-
         reports = new ArrayList<>();
 
-        // TODO: After your grammar supports more things inside the program (e.g., imports) you will have to change this
-        var classDecl = root.getChild(0);
-        SpecsCheck.checkArgument(Kind.CLASS_DECL.check(classDecl), () -> "Expected a class declaration: " + classDecl);
+        // Ensure the root node is a PROGRAM node
+        SpecsCheck.checkArgument(Kind.PROGRAM.check(root), () -> "Expected a PROGRAM node: " + root);
+
+        // Find the CLASS_DECL node (first child of PROGRAM)
+        var classDecl = root.getChildren().stream()
+                .filter(child -> Kind.CLASS_DECL.check(child))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("No class declaration found in the program."));
+
         String className = classDecl.get("name");
-        String superClass = classDecl.hasAttribute("super") ? classDecl.get("super") : null;
+        String superClass = classDecl.hasAttribute("sname") ? classDecl.get("sname") : null;
         var methods = buildMethods(classDecl);
         var returnTypes = buildReturnTypes(classDecl);
         var params = buildParams(classDecl);
         var locals = buildLocals(classDecl);
-        var imports = buildImports(root);
+        var imports = buildImports(root); // Pass the root node to buildImports
         var fields = buildFields(classDecl);
 
         return new JmmSymbolTable(className, superClass, methods, returnTypes, params, locals, imports, fields);
