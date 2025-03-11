@@ -76,7 +76,7 @@ importDecl
     ;
 
 classDecl
-    : CLASS name=ID (EXTENDS sname=ID)? LBRACE (varDecl)* methodDecl* RBRACE
+    : CLASS name=ID (EXTENDS superName=ID)? LBRACE (varDecl)* methodDecl* RBRACE
     ;
 
 varDecl

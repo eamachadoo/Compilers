@@ -46,7 +46,7 @@ public class JmmSymbolTableBuilder {
                 .orElseThrow(() -> new RuntimeException("No class declaration found in the program."));
 
         String className = classDecl.get("name");
-        String superClass = classDecl.hasAttribute("sname") ? classDecl.get("sname") : null;
+        String superClass = classDecl.hasAttribute("superName") ? classDecl.get("superName") : null;
         var methods = buildMethods(classDecl);
         var returnTypes = buildReturnTypes(classDecl);
         var params = buildParams(classDecl);
