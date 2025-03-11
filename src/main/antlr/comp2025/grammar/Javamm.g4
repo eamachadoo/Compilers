@@ -72,11 +72,11 @@ program
     ;
 
 importDecl
-    : IMPORT name+=ID (DOT name+=ID)* SEMICOLON #ImportDeclaration
+    : IMPORT name+=ID (DOT name+=ID)* SEMICOLON
     ;
 
 classDecl
-    : CLASS name=ID (EXTENDS sname=ID)? LBRACE (varDecl)* methodDecl* RBRACE #ClassDeclaration
+    : CLASS name=ID (EXTENDS sname=ID)? LBRACE (varDecl)* methodDecl* RBRACE
     ;
 
 varDecl
