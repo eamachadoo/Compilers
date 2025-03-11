@@ -36,70 +36,17 @@ public class TypeUtils {
         return new Type(typeName, isArray);
     }
 
+
     /**
      * Gets the {@link Type} of an arbitrary expression.
      *
-     * @param expr The expression node.
-     * @return The type of the expression.
+     * @param expr
+     * @return
      */
     public Type getExprType(JmmNode expr) {
-        switch (expr.getKind()) {
-            case "Boolean":
-                return new Type("boolean", false);
 
-            case "VarRefExpr":
-                var varName = expr.get("name");
-
-                for (var method : table.getMethods()) {
-                    var locals = table.getLocalVariables(method);
-                    for (var local : locals) {
-                        if (local.getName().equals(varName)) {
-                            return local.getType();
-                        }
-                    }
-
-                    var params = table.getParameters(method);
-                    for (var param : params) {
-                        if (param.getName().equals(varName)) {
-                            return param.getType();
-                        }
-                    }
-                }
-
-                var fields = table.getFields();
-                for (var field : fields) {
-                    if (field.getName().equals(varName)) {
-                        return field.getType();
-                    }
-                }
-
-                return new Type("unknown", false);
-
-            case "BinaryExpr":
-                return getExprType(expr.getChild(0));
-
-            case "ArrayAccess":
-                var arrayType = getExprType(expr.getChild(0));
-                return new Type(arrayType.getName(), false);
-
-            case "MethodCall":
-                var methodName = expr.get("name");
-                return table.getReturnType(methodName);
-
-            case "NewObject":
-                var className = expr.get("name");
-                return new Type(className, false);
-
-            case "NewArray":
-                var arrayBaseType = getExprType(expr.getChild(0));
-                return new Type(arrayBaseType.getName(), true);
-
-            case "This":
-                return new Type(table.getClassName(), false);
-
-            default:
-                return new Type("int", false);
-        }
+        // TODO: Update when there are new types
+        return new Type("int", true);
     }
 
 
