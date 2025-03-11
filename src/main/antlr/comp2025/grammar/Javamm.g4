@@ -116,19 +116,19 @@ stmt
 expr
     : expr op=(MUL | DIV) expr                                  #BinaryExpr
     | expr op=(ADD | SUB) expr                                  #BinaryExpr
-    | expr op=(EQ | NE | LT | LE | GT | GE) expr                #BooleanExpr
-    | expr op=(AND | OR) expr                                   #BooleanExpr
+    | expr op=(EQ | NE | LT | LE | GT | GE) expr                #BinaryExpr
+    | expr op=(AND | OR) expr                                   #BinaryExpr
     | expr LBRACK expr RBRACK                                   #ArrayAccess
     | expr DOT ID LPAREN (expr (COMMA expr)*)? RPAREN           #MethodCall
     | expr DOT name=ID                                          #PropertyAccess
     | expr DOT LENGTH                                           #Length
-    | NEW ID LPAREN RPAREN                                      #NewObject
+    | NEW name=ID LPAREN RPAREN                                 #NewObject
     | NEW type LBRACK expr RBRACK                               #NewArray
     | NOT expr                                                  #Not
     | LBRACK (expr (COMMA expr)*)? RBRACK                       #Array
     | value = INTEGER                                           #IntegerLiteral
-    | value = TRUE                                              #Boolean
-    | value = FALSE                                             #Boolean
+    | value = TRUE                                              #BooleanLiteral
+    | value = FALSE                                             #BooleanLiteral
     | value = NULL                                              #Null
     | name = ID                                                 #VarRefExpr
     | LPAREN expr RPAREN                                        #Parentheses
