@@ -11,7 +11,7 @@ import pt.up.fe.comp2025.ast.TypeUtils;
 /**
  * Checks for invalid arithmetic operations, such as adding an integer to an object.
  */
-public class IntPlusObjectAnalysis extends AnalysisVisitor {
+public class IntPlusObject extends AnalysisVisitor {
 
     @Override
     public void buildVisitor() {

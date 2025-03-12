@@ -105,7 +105,7 @@ public class TypeUtils {
     /**
      * Gets the type of a variable reference expression.
      */
-    private static Type getVarRefExprType(JmmNode varRefExpr, SymbolTable table) {
+    public static Type getVarRefExprType(JmmNode varRefExpr, SymbolTable table) {
         var currentMethod = varRefExpr.getAncestor(Kind.METHOD_DECL).orElseThrow().get("name");
         List<Symbol> fields = table.getFields();
         List<Symbol> locals = table.getLocalVariables(currentMethod);
