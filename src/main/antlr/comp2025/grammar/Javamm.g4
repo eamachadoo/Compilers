@@ -109,7 +109,7 @@ stmt
     | WHILE LPAREN expr RPAREN stmt                 #WhileStmt
     | RETURN expr SEMICOLON                         #ReturnStmt
     | expr SEMICOLON                                #ExprStmt
-    | ID EQUAL expr SEMICOLON                       #AssignStmt
+    | name=ID EQUAL expr SEMICOLON                  #AssignStmt
     | ID LBRACK expr RBRACK EQUAL expr SEMICOLON    #ArrayAssignStmt
     ;
 
@@ -126,10 +126,10 @@ expr
     | NEW type LBRACK expr RBRACK                               #NewArray
     | NOT expr                                                  #Not
     | LBRACK (expr (COMMA expr)*)? RBRACK                       #Array
-    | value = INTEGER                                           #IntegerLiteral
-    | value = TRUE                                              #BooleanLiteral
-    | value = FALSE                                             #BooleanLiteral
-    | value = NULL                                              #Null
+    | name = INTEGER                                           #IntegerLiteral
+    | name = TRUE                                              #BooleanLiteral
+    | name = FALSE                                             #BooleanLiteral
+    | name = NULL                                              #Null
     | name = ID                                                 #VarRefExpr
     | LPAREN expr RPAREN                                        #Parentheses
     | THIS                                                      #This

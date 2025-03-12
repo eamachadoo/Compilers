@@ -39,27 +39,43 @@ public class TypeUtils {
         return new Type(VOID_TYPE, false);
     }
 
+    /**
+     * Converts a JmmNode representing a type into a Type object.
+     */
     public static Type convertType(JmmNode typeNode) {
+        if (typeNode == null) {
+            throw new RuntimeException("Type node is null.");
+        }
+
+        switch (typeNode.getKind()) {
+            case "IntegerLiteral":
+                return newIntType();
+            case "BooleanLiteral":
+                return newBooleanType();
+            case "StringLiteral":
+                return newStringType();
+        }
+
         String typeName;
+        boolean isArray = false;
 
         if (typeNode.getKind().equals("ArrayType")) {
             var baseTypeNode = typeNode.getChild(0);
             typeName = baseTypeNode.get("name");
+            isArray = true;
+        } else if (typeNode.getKind().equals("VarargsType")) {
+            var baseTypeNode = typeNode.getChild(0);
+            typeName = baseTypeNode.get("name");
+            isArray = true;
         } else {
             typeName = typeNode.get("name");
         }
 
-        boolean isArray = typeNode.getKind().equals("ArrayType") || typeNode.getKind().equals("VarargsType");
-
         return new Type(typeName, isArray);
     }
 
-
     /**
-     * Gets the {@link Type} of an arbitrary expression.
-     *
-     * @param expr
-     * @return
+     * Gets the type of an arbitrary expression.
      */
     public Type getExprType(JmmNode expr) {
         String kind = expr.getKind();
@@ -74,10 +90,7 @@ public class TypeUtils {
     }
 
     /**
-     * Gets the {@link Type} of a binary expression.
-     *
-     * @param expr
-     * @return
+     * Gets the type of a binary expression.
      */
     private Type getBinaryExprType(JmmNode expr) {
         String operator = expr.get("op");
@@ -90,11 +103,7 @@ public class TypeUtils {
     }
 
     /**
-     * Gets the {@link Type} of a variable reference expression.
-     *
-     * @param varRefExpr
-     * @param table
-     * @return
+     * Gets the type of a variable reference expression.
      */
     private static Type getVarRefExprType(JmmNode varRefExpr, SymbolTable table) {
         var currentMethod = varRefExpr.getAncestor(Kind.METHOD_DECL).orElseThrow().get("name");
