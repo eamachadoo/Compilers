@@ -54,28 +54,25 @@ public class TypeUtils {
                 return newBooleanType();
             case "StringLiteral":
                 return newStringType();
+            case "ArrayLiteral":
+                if (typeNode.getNumChildren() > 0) {
+                    var firstElement = typeNode.getChild(0);
+                    var elementType = convertType(firstElement);
+                    return new Type(elementType.getName(), true);
+                }
+                return new Type("int", true);
+            case "VarargsType", "ArrayType":
+                var baseTypeNode = typeNode.getChild(0);
+                var baseType = convertType(baseTypeNode);
+                return new Type(baseType.getName(), true);
+            default:
+                String typeName = typeNode.get("name");
+                return new Type(typeName, false);
         }
-
-        String typeName;
-        boolean isArray = false;
-
-        if (typeNode.getKind().equals("ArrayType")) {
-            var baseTypeNode = typeNode.getChild(0);
-            typeName = baseTypeNode.get("name");
-            isArray = true;
-        } else if (typeNode.getKind().equals("VarargsType")) {
-            var baseTypeNode = typeNode.getChild(0);
-            typeName = baseTypeNode.get("name");
-            isArray = true;
-        } else {
-            typeName = typeNode.get("name");
-        }
-
-        return new Type(typeName, isArray);
     }
 
     /**
-     * Gets the type of an arbitrary expression.
+     * Gets the type of arbitrary expression.
      */
     public Type getExprType(JmmNode expr) {
         String kind = expr.getKind();
@@ -84,13 +81,16 @@ public class TypeUtils {
             case "BooleanLiteral" -> newBooleanType();
             case "StringLiteral" -> newStringType();
             case "BinaryExpr" -> getBinaryExprType(expr);
+            case "Array" -> getArrayType(expr);
+            case "NewObject" -> new Type(expr.get("name"), false);
+            case "NewArray" -> getNewArrayType(expr);
             case "VarRefExpr" -> getVarRefExprType(expr, table);
             default -> throw new RuntimeException("Unsupported expression kind: " + kind);
         };
     }
 
     /**
-     * Gets the type of a binary expression.
+     * Gets the type of binary expression.
      */
     private Type getBinaryExprType(JmmNode expr) {
         String operator = expr.get("op");
@@ -103,7 +103,7 @@ public class TypeUtils {
     }
 
     /**
-     * Gets the type of a variable reference expression.
+     * Gets the type of variable reference expression.
      */
     public static Type getVarRefExprType(JmmNode varRefExpr, SymbolTable table) {
         var currentMethod = varRefExpr.getAncestor(Kind.METHOD_DECL).orElseThrow().get("name");
@@ -134,5 +134,26 @@ public class TypeUtils {
         }
 
         throw new RuntimeException("Variable not found: " + varName);
+    }
+
+    /**
+     * Gets the type of array expression.
+     */
+    private Type getArrayType(JmmNode arrayNode) {
+        if (arrayNode.getNumChildren() > 0) {
+            var firstElement = arrayNode.getChild(0);
+            var elementType = getExprType(firstElement);
+            return new Type(elementType.getName(), true);
+        }
+        return new Type("int", true);
+    }
+
+    /**
+     * Gets the type of NewArray expression.
+     */
+    private Type getNewArrayType(JmmNode newArrayNode) {
+        var elementTypeNode = newArrayNode.getChild(0);
+        var elementType = convertType(elementTypeNode);
+        return new Type(elementType.getName(), true);
     }
 }

@@ -30,7 +30,10 @@ public enum Kind {
     VAR_REF_EXPR,
     ARRAY_ACCESS,
     NEW_ARRAY,
-    ARRAY;
+    ARRAY,
+    IF_STMT,
+    WHILE_STMT,
+    METHOD_CALL;
 
 
     private final String name;

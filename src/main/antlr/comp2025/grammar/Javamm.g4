@@ -119,17 +119,17 @@ expr
     | expr op=(EQ | NE | LT | LE | GT | GE) expr                #BinaryExpr
     | expr op=(AND | OR) expr                                   #BinaryExpr
     | expr LBRACK expr RBRACK                                   #ArrayAccess
-    | expr DOT ID LPAREN (expr (COMMA expr)*)? RPAREN           #MethodCall
+    | expr DOT name=ID LPAREN (expr (COMMA expr)*)? RPAREN      #MethodCall
     | expr DOT name=ID                                          #PropertyAccess
     | expr DOT LENGTH                                           #Length
     | NEW name=ID LPAREN RPAREN                                 #NewObject
     | NEW type LBRACK expr RBRACK                               #NewArray
     | NOT expr                                                  #Not
     | LBRACK (expr (COMMA expr)*)? RBRACK                       #Array
-    | name = INTEGER                                           #IntegerLiteral
-    | name = TRUE                                              #BooleanLiteral
-    | name = FALSE                                             #BooleanLiteral
-    | name = NULL                                              #Null
+    | name = INTEGER                                            #IntegerLiteral
+    | name = TRUE                                               #BooleanLiteral
+    | name = FALSE                                              #BooleanLiteral
+    | name = NULL                                               #Null
     | name = ID                                                 #VarRefExpr
     | LPAREN expr RPAREN                                        #Parentheses
     | THIS                                                      #This

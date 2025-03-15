@@ -23,15 +23,20 @@ public class AssignIntToBool extends AnalysisVisitor {
      * Visits an assignment statement node and checks for invalid assignments.
      */
     private Void visitAssignStmt(JmmNode assignStmt, SymbolTable table) {
-        if (!assignStmt.hasAttribute("name") || assignStmt.getNumChildren() != 1) {
+        var expr = assignStmt.getChild(0);
+
+        // Skip array initializations
+        if (expr.getKind().equals("Array")) {
             return null;
         }
-
-        var expr = assignStmt.getChild(0);
 
         var varType = TypeUtils.getVarRefExprType(assignStmt, table);
 
         if (varType == null) {
+            return null;
+        }
+
+        if (varType.isArray()) {
             return null;
         }
 

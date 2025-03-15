@@ -83,8 +83,11 @@ public class JmmSymbolTableBuilder {
                 var typeNode = paramNode.getChild(0);
                 var type = TypeUtils.convertType(typeNode);
 
-                var paramName = paramNode.get("name");
+                if (paramNode.getKind().equals("VarargsType")) {
+                    type = new Type(type.getName(), true);
+                }
 
+                var paramName = paramNode.get("name");
                 params.add(new Symbol(type, paramName));
             }
 
@@ -125,20 +128,11 @@ public class JmmSymbolTableBuilder {
         return methods;
     }
 
-    private List<String> buildImports(JmmNode root) {
-        List<String> imports = new ArrayList<>();
-
-        for (var importDecl : root.getChildren(IMPORT_DECL)) {
-            // Extract the fully qualified name of the imported class
-            var importName = importDecl.getChildren().stream()
-                    .map(idNode -> idNode.get("name"))
-                    .collect(Collectors.joining("."));
-
-            imports.add(importName);
-        }
-
-        return imports;
+    private static List<String> buildImports(JmmNode root) {
+        List<JmmNode> importList = root.getChildren("ImportDecl");
+        return importList.stream().map(node -> node.get("ID")).toList();
     }
+
 
     private List<Symbol> buildFields(JmmNode classDecl) {
         List<Symbol> fields = new ArrayList<>();

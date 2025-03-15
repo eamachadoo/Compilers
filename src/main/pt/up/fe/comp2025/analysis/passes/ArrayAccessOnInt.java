@@ -1,6 +1,7 @@
 package pt.up.fe.comp2025.analysis.passes;
 
 import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
+import pt.up.fe.comp.jmm.analysis.table.Type;
 import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp.jmm.report.Report;
 import pt.up.fe.comp.jmm.report.Stage;
@@ -25,7 +26,13 @@ public class ArrayAccessOnInt extends AnalysisVisitor {
         var baseExpr = arrayAccess.getChild(0);
         var indexExpr = arrayAccess.getChild(1);
 
-        var baseType = TypeUtils.convertType(baseExpr);
+        Type baseType;
+        if (baseExpr.getKind().equals("VarRefExpr")) {
+            baseType = TypeUtils.getVarRefExprType(baseExpr, table);
+        } else {
+            baseType = TypeUtils.convertType(baseExpr);
+        }
+
         if (!baseType.isArray()) {
             var message = String.format("Array access on non-array type '%s'.", baseType.getName());
             addReport(Report.newError(
