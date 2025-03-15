@@ -9,6 +9,7 @@ import pt.up.fe.comp.jmm.report.Stage;
 import pt.up.fe.comp2025.analysis.AnalysisVisitor;
 import pt.up.fe.comp2025.ast.Kind;
 import pt.up.fe.comp2025.ast.TypeUtils;
+import pt.up.fe.comp2025.utils.*;
 
 import java.util.List;
 
@@ -82,7 +83,7 @@ public class IncompatibleArguments extends AnalysisVisitor {
                 continue;
             }
 
-            if (!areTypesCompatible(argType, paramType, table)) {
+            if (!TypeCompatibilityUtils.areTypesCompatible(argType, paramType, table)) {
                 var message = String.format("Argument %d of method '%s' is incompatible: expected '%s', found '%s'.",
                         i + 1, methodName, paramType.getName(), argType.getName());
                 addReport(Report.newError(
@@ -96,33 +97,5 @@ public class IncompatibleArguments extends AnalysisVisitor {
         }
 
         return null;
-    }
-
-    /**
-     * Checks if two types are compatible (i.e., one is a subclass of the other or they are the same type).
-     */
-    private boolean areTypesCompatible(Type argType, Type paramType, SymbolTable table) {
-        if (argType.getName().equals(paramType.getName())) {
-            return true;
-        }
-
-        return isSubclass(argType.getName(), paramType.getName(), table);
-    }
-
-    /**
-     * Checks if a class (subclassName) is a subclass of another class (superclassName).
-     */
-    private boolean isSubclass(String subclassName, String superclassName, SymbolTable table) {
-        if (subclassName == null || superclassName == null) {
-            return false;
-        }
-
-        if (subclassName.equals(superclassName)) {
-            return true;
-        }
-
-        String superClass = table.getSuper();
-
-        return isSubclass(superClass, superclassName, table);
     }
 }

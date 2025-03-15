@@ -8,6 +8,7 @@ import pt.up.fe.comp.jmm.report.Stage;
 import pt.up.fe.comp2025.analysis.AnalysisVisitor;
 import pt.up.fe.comp2025.ast.Kind;
 import pt.up.fe.comp2025.ast.TypeUtils;
+import pt.up.fe.comp2025.utils.*;
 
 /**
  * Checks if the return type of a method matches the expected return type declared in the method signature.
@@ -31,7 +32,7 @@ public class IncompatibleReturn extends AnalysisVisitor {
         var returnExpr = returnStmt.getChild(0);
         var actualReturnType = getReturnTypeFromExpression(returnExpr, table);
 
-        if (actualReturnType != null && !areTypesCompatible(expectedReturnType, actualReturnType, table)) {
+        if (actualReturnType != null && !TypeCompatibilityUtils.areTypesCompatible(expectedReturnType, actualReturnType, table)) {
             var message = String.format("Incompatible return type: expected '%s', but found '%s'.",
                     expectedReturnType.getName(), actualReturnType.getName());
             addReport(Report.newError(
@@ -47,7 +48,7 @@ public class IncompatibleReturn extends AnalysisVisitor {
     }
 
     /**
-     * Gets the return type of an expression, handling method calls from imported classes.
+     * Gets the return type of expression, handling method calls from imported classes.
      */
     private Type getReturnTypeFromExpression(JmmNode expr, SymbolTable table) {
         if (expr.getKind().equals("MethodCall")) {
@@ -58,7 +59,7 @@ public class IncompatibleReturn extends AnalysisVisitor {
     }
 
     /**
-     * Gets the return type of a method call, including methods from imported classes.
+     * Gets the return type of method call, including methods from imported classes.
      */
     private Type getMethodCallReturnType(JmmNode methodCall, SymbolTable table) {
         var methodName = methodCall.get("name");
@@ -76,33 +77,5 @@ public class IncompatibleReturn extends AnalysisVisitor {
         }
 
         return null;
-    }
-
-    /**
-     * Checks if two types are compatible (i.e., they are the same or one is a subclass of the other).
-     */
-    private boolean areTypesCompatible(Type expectedType, Type actualType, SymbolTable table) {
-        if (expectedType.getName().equals(actualType.getName())) {
-            return true;
-        }
-
-        return isSubclass(actualType.getName(), expectedType.getName(), table);
-    }
-
-    /**
-     * Checks if a class (subclassName) is a subclass of another class (superclassName).
-     */
-    private boolean isSubclass(String subclassName, String superclassName, SymbolTable table) {
-        if (subclassName == null || superclassName == null) {
-            return false;
-        }
-
-        if (subclassName.equals(superclassName)) {
-            return true;
-        }
-
-        String superClass = table.getSuper();
-
-        return isSubclass(superClass, superclassName, table);
     }
 }
