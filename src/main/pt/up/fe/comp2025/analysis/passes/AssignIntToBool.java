@@ -1,7 +1,6 @@
 package pt.up.fe.comp2025.analysis.passes;
 
 import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
-import pt.up.fe.comp.jmm.analysis.table.Type;
 import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp.jmm.report.Report;
 import pt.up.fe.comp.jmm.report.Stage;
@@ -25,7 +24,6 @@ public class AssignIntToBool extends AnalysisVisitor {
     private Void visitAssignStmt(JmmNode assignStmt, SymbolTable table) {
         var expr = assignStmt.getChild(0);
 
-        // Skip array initializations
         if (expr.getKind().equals("Array")) {
             return null;
         }

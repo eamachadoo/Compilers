@@ -32,7 +32,7 @@ public class CallToUndeclaredMethod extends AnalysisVisitor {
 
         var objectName = methodCall.getChild(0).get("name");
 
-        if (!isMethodDeclared(methodName, objectName, table)) {
+        if (!isMethodDeclared(methodName, table)) {
             var message = String.format("Method '%s' is not declared in class '%s', its superclass, or imported classes.",
                     methodName, objectName);
             addReport(Report.newError(
@@ -50,7 +50,7 @@ public class CallToUndeclaredMethod extends AnalysisVisitor {
     /**
      * Checks if a method is declared in the class, its superclass, or an imported class.
      */
-    private boolean isMethodDeclared(String methodName, String className, SymbolTable table) {
+    private boolean isMethodDeclared(String methodName, SymbolTable table) {
         if (table.getMethods().contains(methodName)) {
             return true;
         }

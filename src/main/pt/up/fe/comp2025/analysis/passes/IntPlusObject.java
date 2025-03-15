@@ -26,13 +26,20 @@ public class IntPlusObject extends AnalysisVisitor {
         var rightExpr = binaryExpr.getChild(1);
         var operator = binaryExpr.get("op");
 
+        // Only check arithmetic operators: +, -, *, /
         if (!operator.equals("+") && !operator.equals("-") && !operator.equals("*") && !operator.equals("/")) {
             return null;
         }
 
-        var leftType = TypeUtils.convertType(leftExpr);
-        var rightType = TypeUtils.convertType(rightExpr);
+        var leftType = new TypeUtils(table).getExprType(leftExpr);
+        var rightType = new TypeUtils(table).getExprType(rightExpr);
 
+        // Skip if the types cannot be determined
+        if (leftType == null || rightType == null) {
+            return null;
+        }
+
+        // Check if the left-hand side is an int and the right-hand side is not an int
         if (leftType.getName().equals("int") && !rightType.getName().equals("int")) {
             var message = String.format("Cannot perform arithmetic operation between 'int' and '%s'.", rightType.getName());
             addReport(Report.newError(
@@ -42,7 +49,9 @@ public class IntPlusObject extends AnalysisVisitor {
                     message,
                     null)
             );
-        } else if (!leftType.getName().equals("int") && rightType.getName().equals("int")) {
+        }
+        // Check if the left-hand side is not an int and the right-hand side is an int
+        else if (!leftType.getName().equals("int") && rightType.getName().equals("int")) {
             var message = String.format("Cannot perform arithmetic operation between '%s' and 'int'.", leftType.getName());
             addReport(Report.newError(
                     Stage.SEMANTIC,
@@ -51,7 +60,9 @@ public class IntPlusObject extends AnalysisVisitor {
                     message,
                     null)
             );
-        } else if (!leftType.getName().equals("int") && !rightType.getName().equals("int")) {
+        }
+        // Check if neither the left-hand side nor the right-hand side is an int
+        else if (!leftType.getName().equals("int") && !rightType.getName().equals("int")) {
             var message = String.format("Cannot perform arithmetic operation between '%s' and '%s'.", leftType.getName(), rightType.getName());
             addReport(Report.newError(
                     Stage.SEMANTIC,

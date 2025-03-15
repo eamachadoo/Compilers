@@ -35,10 +35,13 @@ public class JmmAnalysisImpl implements JmmAnalysis {
                 new ObjectAssignment(),
                 //new IntInIfCondition(),
                 //new ArrayInWhileCondition(),
-                new ConditionTypeCheck(),
+                new ConditionType(),
                 new CallToUndeclaredMethod(),
-                new VarargsCheck(),
+                new Varargs(),
                 new ArrayInitCheck(),
+                new IncompatibleArguments(),
+                new IncompatibleReturn(),
+                new ArrayPlusInt(),
                 new ArrayAssignmentCheck());
     }
 

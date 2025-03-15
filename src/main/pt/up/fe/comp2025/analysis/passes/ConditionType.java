@@ -11,7 +11,7 @@ import pt.up.fe.comp2025.ast.TypeUtils;
 /**
  * Checks if the condition in an if or while statement is of type boolean.
  */
-public class ConditionTypeCheck extends AnalysisVisitor {
+public class ConditionType extends AnalysisVisitor {
 
     @Override
     public void buildVisitor() {

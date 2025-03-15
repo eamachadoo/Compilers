@@ -10,7 +10,7 @@ import pt.up.fe.comp2025.ast.Kind;
 /**
  * Checks if varargs parameters are the last parameter in a method declaration.
  */
-public class VarargsCheck extends AnalysisVisitor {
+public class Varargs extends AnalysisVisitor {
 
     @Override
     public void buildVisitor() {
@@ -23,13 +23,11 @@ public class VarargsCheck extends AnalysisVisitor {
     private Void visitMethodDecl(JmmNode methodDecl, SymbolTable table) {
         var params = methodDecl.getChildren(Kind.PARAM);
 
-        // Check if any parameter is a varargs parameter
         for (int i = 0; i < params.size(); i++) {
             var param = params.get(i);
             var typeNode = param.getChild(0);
 
             if (typeNode.getKind().equals("VarargsType")) {
-                // Varargs parameter must be the last parameter
                 if (i != params.size() - 1) {
                     var message = "Varargs parameter must be the last parameter in the method declaration.";
                     addReport(Report.newError(

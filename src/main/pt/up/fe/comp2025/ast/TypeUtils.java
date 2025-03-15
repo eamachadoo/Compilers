@@ -7,6 +7,7 @@ import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp2025.symboltable.JmmSymbolTable;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Utility methods regarding types.
@@ -84,7 +85,17 @@ public class TypeUtils {
             case "Array" -> getArrayType(expr);
             case "NewObject" -> new Type(expr.get("name"), false);
             case "NewArray" -> getNewArrayType(expr);
+            case "This" -> new Type(table.getClassName(), false);
             case "VarRefExpr" -> getVarRefExprType(expr, table);
+            case "MethodCall" -> getMethodCallReturnType(expr);
+            case "ArrayAccess" -> {
+                var baseExpr = expr.getChild(0);
+                var baseType = getExprType(baseExpr);
+                if (!baseType.isArray()) {
+                    throw new RuntimeException("Array access on non-array type: " + baseType.getName());
+                }
+                yield new Type(baseType.getName(), false);
+            }
             default -> throw new RuntimeException("Unsupported expression kind: " + kind);
         };
     }
@@ -156,4 +167,29 @@ public class TypeUtils {
         var elementType = convertType(elementTypeNode);
         return new Type(elementType.getName(), true);
     }
+
+    /**
+     * Gets the return type of method call expression.
+     */
+    public Type getMethodCallReturnType(JmmNode methodCallNode) {
+        if (!methodCallNode.getKind().equals("MethodCall")) {
+            throw new RuntimeException("Expected a MethodCall node: " + methodCallNode);
+        }
+
+        String methodName = methodCallNode.get("name");
+
+        if (table.getMethods().contains(methodName)) {
+            return table.getReturnType(methodName);
+        }
+
+        String superClass = table.getSuper();
+        if (superClass != null) {
+            if (table.getMethods().contains(methodName)) {
+                return table.getReturnType(methodName);
+            }
+        }
+
+        throw new RuntimeException("Method not found: " + methodName);
+    }
+
 }
