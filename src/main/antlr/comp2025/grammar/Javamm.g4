@@ -72,11 +72,11 @@ program
     ;
 
 importDecl
-    : IMPORT name+=ID (DOT name+=ID)* SEMICOLON #ImportDeclaration
+    : IMPORT name+=ID (DOT name+=ID)* SEMICOLON
     ;
 
 classDecl
-    : CLASS name=ID (EXTENDS sname=ID)? LBRACE (varDecl)* methodDecl* RBRACE #ClassDeclaration
+    : CLASS name=ID (EXTENDS superName=ID)? LBRACE (varDecl)* methodDecl* RBRACE
     ;
 
 varDecl
@@ -109,28 +109,28 @@ stmt
     | WHILE LPAREN expr RPAREN stmt                 #WhileStmt
     | RETURN expr SEMICOLON                         #ReturnStmt
     | expr SEMICOLON                                #ExprStmt
-    | ID EQUAL expr SEMICOLON                       #AssignStmt
+    | name=ID EQUAL expr SEMICOLON                  #AssignStmt
     | ID LBRACK expr RBRACK EQUAL expr SEMICOLON    #ArrayAssignStmt
     ;
 
 expr
-    : expr op=(MUL | DIV) expr                                  #BinaryOp
-    | expr op=(ADD | SUB) expr                                  #BinaryOp
-    | expr op=(EQ | NE | LT | LE | GT | GE) expr                #BooleanOP
-    | expr op=(AND | OR) expr                                   #BooleanOP
+    : expr op=(MUL | DIV) expr                                  #BinaryExpr
+    | expr op=(ADD | SUB) expr                                  #BinaryExpr
+    | expr op=(EQ | NE | LT | LE | GT | GE) expr                #BinaryExpr
+    | expr op=(AND | OR) expr                                   #BinaryExpr
     | expr LBRACK expr RBRACK                                   #ArrayAccess
-    | expr DOT ID LPAREN (expr (COMMA expr)*)? RPAREN           #MethodCall
+    | expr DOT name=ID LPAREN (expr (COMMA expr)*)? RPAREN      #MethodCall
     | expr DOT name=ID                                          #PropertyAccess
     | expr DOT LENGTH                                           #Length
-    | NEW ID LPAREN RPAREN                                      #NewObject
+    | NEW name=ID LPAREN RPAREN                                 #NewObject
     | NEW type LBRACK expr RBRACK                               #NewArray
     | NOT expr                                                  #Not
     | LBRACK (expr (COMMA expr)*)? RBRACK                       #Array
-    | value = INTEGER                                           #Integer
-    | value = TRUE                                              #Boolean
-    | value = FALSE                                             #Boolean
-    | value = NULL                                              #Null
-    | name = ID                                                 #Identifier
+    | name = INTEGER                                            #IntegerLiteral
+    | name = TRUE                                               #BooleanLiteral
+    | name = FALSE                                              #BooleanLiteral
+    | name = NULL                                               #Null
+    | name = ID                                                 #VarRefExpr
     | LPAREN expr RPAREN                                        #Parentheses
     | THIS                                                      #This
     ;
