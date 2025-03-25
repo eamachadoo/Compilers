@@ -133,6 +133,17 @@ public class JmmSymbolTableBuilder {
         return importList.stream().map(node -> node.get("ID")).toList();
     }
 
+    /*private static List<String> buildImports(JmmNode root) {
+        List<JmmNode> importList = root.getChildren("ImportDecl");
+        var imports =  importList.stream()
+                .map(node -> node.getChildren("ID").stream()
+                        .map(idNode -> idNode.get("name"))
+                        .collect(Collectors.joining(".")))
+                .toList();
+        System.out.println(imports);
+        return imports;
+    }*/
+
 
     private List<Symbol> buildFields(JmmNode classDecl) {
         List<Symbol> fields = new ArrayList<>();

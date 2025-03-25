@@ -20,7 +20,6 @@ public class JmmSymbolTable extends AJmmSymbolTable {
     private final List<String> imports;
     private final List<Symbol> fields;
 
-
     public JmmSymbolTable(String className,
                           String superClass,
                           List<String> methods,
@@ -86,6 +85,5 @@ public class JmmSymbolTable extends AJmmSymbolTable {
     public String toString() {
         return print();
     }
-
 
 }

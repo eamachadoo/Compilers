@@ -1,8 +1,8 @@
 class CheckReturnType {
 
     public int foo() {
-        double a;
-        a = 0.2;
+        bool a;
+
 
         return a;
     }
