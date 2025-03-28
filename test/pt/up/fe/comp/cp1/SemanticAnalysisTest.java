@@ -174,5 +174,12 @@ public class SemanticAnalysisTest {
         System.out.println(result.getReports());
     }
 
+    // Test method call with wrong number of arguments
+    @Test
+    public void wrongNumberOfArguments() {
+        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/WrongNumberOfArguments.jmm"));
+        TestUtils.mustFail(result);
+    }
+
 
 }

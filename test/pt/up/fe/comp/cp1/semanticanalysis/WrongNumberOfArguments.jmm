@@ -1,0 +1,11 @@
+class WrongNumberOfArguments {
+
+    public static void main(String[] args) {
+        WrongNumberOfArguments obj = new WrongNumberOfArguments();
+        obj.foo(1); // This should fail because foo() expects two arguments
+    }
+
+    public void foo(int a, int b) {
+        // Method implementation
+    }
+}
