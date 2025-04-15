@@ -41,18 +41,6 @@ public class ObjectAssignment extends AnalysisVisitor {
             return null;
         }
 
-        if (lhsType.getName().equals("boolean") && rhsType.getName().equals("int")) {
-            var message = "Cannot assign 'int' to 'boolean'.";
-            addReport(Report.newError(
-                    Stage.SEMANTIC,
-                    assignStmt.getLine(),
-                    assignStmt.getColumn(),
-                    message,
-                    null)
-            );
-            return null;
-        }
-
         if (lhsType.isArray() || rhsType.isArray()) {
             return null;
         }
