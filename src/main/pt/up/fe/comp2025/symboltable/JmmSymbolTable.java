@@ -86,6 +86,4 @@ public class JmmSymbolTable extends AJmmSymbolTable {
     public String toString() {
         return print();
     }
-
-
 }

@@ -95,9 +95,11 @@ public class TypeUtils {
                 }
                 yield new Type(baseType.getName(), false);
             }
+            case "Length" -> newIntType();  // ✅ Fix added here
             default -> throw new RuntimeException("Unsupported expression kind: " + kind);
         };
     }
+
 
     /**
      * Gets the type of binary expression.

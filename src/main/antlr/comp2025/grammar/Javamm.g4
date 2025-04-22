@@ -114,23 +114,23 @@ stmt
     ;
 
 expr
-    : expr op=(MUL | DIV) expr                                  #BinaryExpr
-    | expr op=(ADD | SUB) expr                                  #BinaryExpr
-    | expr op=(EQ | NE | LT | LE | GT | GE) expr                #BinaryExpr
-    | expr op=(AND | OR) expr                                   #BinaryExpr
+    : LPAREN expr RPAREN                                        #Parentheses
+    | NEW type LBRACK expr RBRACK                               #NewArray
+    | NEW name=ID LPAREN RPAREN                                 #NewObject
+    | LBRACK (expr (COMMA expr)*)? RBRACK                       #Array
     | expr LBRACK expr RBRACK                                   #ArrayAccess
     | expr DOT name=ID LPAREN (expr (COMMA expr)*)? RPAREN      #MethodCall
     | expr DOT name=ID                                          #PropertyAccess
     | expr DOT LENGTH                                           #Length
-    | NEW name=ID LPAREN RPAREN                                 #NewObject
-    | NEW type LBRACK expr RBRACK                               #NewArray
+    | THIS                                                      #This
     | NOT expr                                                  #Not
-    | LBRACK (expr (COMMA expr)*)? RBRACK                       #Array
+    | expr op=(MUL | DIV) expr                                  #BinaryExpr
+    | expr op=(ADD | SUB) expr                                  #BinaryExpr
+    | expr op=(EQ | NE | LT | LE | GT | GE) expr                #BinaryExpr
+    | expr op=(AND | OR) expr                                   #BinaryExpr
     | name = INTEGER                                            #IntegerLiteral
     | name = TRUE                                               #BooleanLiteral
     | name = FALSE                                              #BooleanLiteral
-    | name = NULL                                               #Null
     | name = ID                                                 #VarRefExpr
-    | LPAREN expr RPAREN                                        #Parentheses
-    | THIS                                                      #This
+    | name = NULL                                               #Null
     ;
