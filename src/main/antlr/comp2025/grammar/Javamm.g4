@@ -29,6 +29,7 @@ RBRACK : ']' ;
 SEMICOLON : ';' ;
 COMMA : ',' ;
 DOT : '.' ;
+SPIRAL: '...';
 
 // Operators
 EQUAL : '=' ;
@@ -51,7 +52,6 @@ DIV : '/' ;
 
 // Other
 NEW : 'new' ;
-LENGTH : 'length' ;
 TRUE : 'true' ;
 FALSE : 'false' ;
 NULL : 'null' ;
@@ -59,7 +59,7 @@ THIS : 'this' ;
 
 // Literals and Identifiers
 INTEGER : '0' | [1-9] [0-9]* ;
-ID : [a-zA-Z_][a-zA-Z_0-9]* ;
+ID : [$a-zA-Z_][$a-zA-Z_0-9]*;
 
 // Comments and Whitespace
 COMMENT : '//' ~[\r\n]* -> skip ;
@@ -85,12 +85,11 @@ varDecl
 
 type
     : name=INT                                  #IntType
-    | type DOT DOT DOT                          #VarargsType
+    | type SPIRAL                               #VarargsType
     | type LBRACK RBRACK                        #ArrayType
     | name=BOOLEAN                              #BooleanType
     | name=STRING                               #StringType
     | name=VOID                                 #VoidType
-    | name=STATIC                               #StaticType
     | name=ID                                   #CustomType
     ;
 
@@ -100,7 +99,7 @@ methodDecl locals[boolean isPublic=false]
     ;
 
 param
-    : type name=ID
+    : type (SPIRAL)? name=ID
     ;
 
 stmt
