@@ -5,6 +5,8 @@ import pt.up.fe.comp.jmm.ollir.JmmOptimization;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
 
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 
 public class JmmOptimizationImpl implements JmmOptimization {
 
@@ -18,14 +20,17 @@ public class JmmOptimizationImpl implements JmmOptimization {
         var ollirCode = visitor.visit(semanticsResult.getRootNode());
 
         //System.out.println("\nOLLIR:\n\n" + ollirCode);
-
         return new OllirResult(semanticsResult, ollirCode, Collections.emptyList());
     }
 
     @Override
     public JmmSemanticsResult optimize(JmmSemanticsResult semanticsResult) {
+        // Constant Propagation
+        Map<String, Object> constants = new HashMap<>();
+        new ConstantPropagationVisitor().visit(semanticsResult.getRootNode(), constants);
 
-        //TODO: Do your AST-based optimizations here
+        // Constant Folding
+        new ConstantFoldingVisitor().visit(semanticsResult.getRootNode());
 
         return semanticsResult;
     }

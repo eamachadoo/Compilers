@@ -45,18 +45,24 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     protected void buildVisitor() {
 
         addVisit(PROGRAM, this::visitProgram);
+        addVisit(IMPORT_DECL, this::visitImportDecl);
         addVisit(CLASS_DECL, this::visitClass);
         addVisit(METHOD_DECL, this::visitMethodDecl);
         addVisit(PARAM, this::visitParam);
         addVisit(RETURN_STMT, this::visitReturn);
         addVisit(ASSIGN_STMT, this::visitAssignStmt);
-        addVisit(IMPORT_DECL, this::visitImportDecl);
+        addVisit(VAR_DECL, this::defaultVisit);
 
-//        setDefaultVisit(this::defaultVisit);
+        setDefaultVisit(this::defaultVisit);
     }
 
 
     private String visitAssignStmt(JmmNode node, Void unused) {
+        // Check if the node has at least two children
+        if (node.getNumChildren() < 2) {
+            System.err.println("Warning: Assignment node does not have enough children. Skipping.");
+            return "";
+        }
 
         var rhs = exprVisitor.visit(node.getChild(1));
 
@@ -68,10 +74,16 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         // code to compute self
         // statement has type of lhs
         var left = node.getChild(0);
+
+        // Check if the left child has a name attribute
+        if (!left.hasAttribute("name")) {
+            System.err.println("Warning: Left side of assignment does not have a name attribute. Skipping.");
+            return "";
+        }
+
         Type thisType = types.getExprType(left);
         String typeString = ollirTypes.toOllirType(thisType);
         var varCode = left.get("name") + typeString;
-
 
         code.append(varCode);
         code.append(SPACE);
@@ -89,15 +101,17 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
 
     private String visitReturn(JmmNode node, Void unused) {
-        // TODO: Hardcoded for int type, needs to be expanded
-        Type retType = TypeUtils.newIntType();
-
-
         StringBuilder code = new StringBuilder();
-
 
         var expr = node.getNumChildren() > 0 ? exprVisitor.visit(node.getChild(0)) : OllirExprResult.EMPTY;
 
+        // Get the return type from the expression or use int as fallback
+        Type retType;
+        if (node.getNumChildren() > 0) {
+            retType = types.getExprType(node.getChild(0));
+        } else {
+            retType = TypeUtils.newIntType(); // Fallback to int if no expression
+        }
 
         code.append(expr.getComputation());
         code.append("ret");
@@ -113,48 +127,59 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
 
     private String visitParam(JmmNode node, Void unused) {
+        // Check if parameter is varargs
+        boolean isVararg = node.getChildren().stream()
+                .anyMatch(child -> "VarargsType".equals(child.getKind()));
 
-        var typeCode = ollirTypes.toOllirType(node.getChild(0));
-        var id = node.get("name");
+        // Get type node (first child)
+        JmmNode typeNode = node.getChild(0);
+        String ollirType = ollirTypes.toOllirType(typeNode);
 
-        String code = id + typeCode;
+        // Handle varargs syntax
+        if (isVararg) {
+            ollirType = "varargs .array " + ollirType.replace(".array", "");
+        }
 
-        return code;
+        return node.get("name") + " " + ollirType;
     }
 
 
     private String visitMethodDecl(JmmNode node, Void unused) {
-
         StringBuilder code = new StringBuilder(".method ");
 
-        boolean isPublic = node.getBoolean("isPublic", false);
-
+        // Handle access modifier (e.g., public/private)
+        boolean isPublic = node.getBoolean("isPublic", true); // Default to public if not specified
         if (isPublic) {
             code.append("public ");
+        } else {
+            code.append("private ");
         }
 
-        // name
-        var name = node.get("name");
-        code.append(name);
+        // Method name
+        String methodName = node.get("name");
+        code.append(methodName);
 
-        // params
-        // TODO: Hardcoded for a single parameter, needs to be expanded
-        var paramsCode = visit(node.getChild(1));
-        code.append("(" + paramsCode + ")");
+        // Parameters
+        code.append("(");
+        List<String> params = new ArrayList<>();
+        for (JmmNode param : node.getChildren(PARAM)) {
+            params.add(visit(param)); // Visit each parameter node
+        }
+        code.append(String.join(", ", params)).append(")");
 
-        // type
-        // TODO: Hardcoded for int, needs to be expanded
-        var retType = ".i32";
-        code.append(retType);
+        // Return type (from symbol table)
+        Type returnType = table.getReturnType(methodName);
+        String returnTypeOllir = ollirTypes.toOllirType(returnType);
+        code.append(returnTypeOllir);
+
         code.append(L_BRACKET);
 
-
-        // rest of its children stmts
-        var stmtsCode = node.getChildren(STMT).stream()
-                .map(this::visit)
+        // Method body (statements)
+        String stmtsCode = node.getChildren(STMT).stream()
+                .map(child -> visit(child))
                 .collect(Collectors.joining("\n   ", "   ", ""));
-
         code.append(stmtsCode);
+
         code.append(R_BRACKET);
         code.append(NL);
 
@@ -168,7 +193,12 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         code.append(NL);
         code.append(table.getClassName());
-        
+
+        // Add superclass if it exists
+        if (table.getSuper() != null && !table.getSuper().isEmpty()) {
+            code.append(" extends ").append(table.getSuper());
+        }
+
         code.append(L_BRACKET);
         code.append(NL);
         code.append(NL);

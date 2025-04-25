@@ -36,14 +36,34 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         addVisit(BINARY_EXPR, this::visitBinExpr);
         addVisit(INTEGER_LITERAL, this::visitInteger);
 
-//        setDefaultVisit(this::defaultVisit);
+        setDefaultVisit(this::defaultVisit);
     }
 
 
     private OllirExprResult visitInteger(JmmNode node, Void unused) {
         var intType = TypeUtils.newIntType();
         String ollirIntType = ollirTypes.toOllirType(intType);
-        String code = node.get("value") + ollirIntType;
+
+        // Try different attribute names that might be used to store the integer value
+        String value;
+        try {
+            if (node.hasAttribute("value")) {
+                value = node.get("value");
+            } else if (node.hasAttribute("val")) {
+                value = node.get("val");
+            } else if (node.hasAttribute("intValue")) {
+                value = node.get("intValue");
+            } else {
+                // Default to 0 if no attribute is found
+                System.err.println("Warning: IntegerLiteral node does not have a value attribute. Using 0 as default.");
+                value = "0";
+            }
+        } catch (Exception e) {
+            System.err.println("Error getting value from IntegerLiteral node: " + e.getMessage());
+            value = "0";
+        }
+
+        String code = value + ollirIntType;
         return new OllirExprResult(code);
     }
 

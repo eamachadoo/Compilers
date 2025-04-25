@@ -7,6 +7,8 @@ import pt.up.fe.specs.util.collections.AccumulatorMap;
 import pt.up.fe.specs.util.exceptions.NotImplementedException;
 
 import static pt.up.fe.comp2025.ast.Kind.TYPE;
+import static pt.up.fe.comp2025.ast.Kind.INTEGER_LITERAL;
+import static pt.up.fe.comp2025.ast.Kind.*;
 
 /**
  * Utility methods related to the optimization middle-end.
@@ -53,6 +55,9 @@ public class OptUtils {
 
         String type = "." + switch (typeName) {
             case "int" -> "i32";
+            case "boolean" -> "bool";
+            case "String" -> "array.String";
+            case "void" -> "V";
             default -> throw new NotImplementedException(typeName);
         };
 
