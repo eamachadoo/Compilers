@@ -40,10 +40,17 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         addVisit(BINARY_EXPR, this::visitBinExpr);
         addVisit(INTEGER_LITERAL, this::visitInteger);
         addVisit(METHOD_CALL, this::visitMethodCall);
+        addVisit(BOOLEAN_LITERAL, this::visitBool);
 
         setDefaultVisit(this::defaultVisit);
     }
 
+    private OllirExprResult visitBool(JmmNode node, Void unused) {
+        String boolType = ollirTypes.toOllirType(TypeUtils.newBooleanType());
+        String value = node.get("name");
+        String code = value + boolType;
+        return new OllirExprResult(code);
+    }
 
     private OllirExprResult visitInteger(JmmNode node, Void unused) {
         var intType = TypeUtils.newIntType();

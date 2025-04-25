@@ -55,7 +55,8 @@ public class ConstantFoldingVisitor extends PreorderJmmVisitor<Void, Void> {
             case "IntegerLiteral":
                 return Integer.parseInt(node.get("value"));
             case "BooleanLiteral":
-                return Boolean.parseBoolean(node.get("value"));
+                // BooleanLiteral nodes have a 'name' attribute, not a 'value' attribute
+                return Boolean.parseBoolean(node.get("name"));
             default:
                 return null;
         }

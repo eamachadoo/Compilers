@@ -56,6 +56,7 @@ TRUE : 'true' ;
 FALSE : 'false' ;
 NULL : 'null' ;
 THIS : 'this' ;
+LENGTH : 'length' ;
 
 // Literals and Identifiers
 INTEGER : '0' | [1-9] [0-9]* ;

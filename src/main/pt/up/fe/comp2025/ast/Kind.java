@@ -33,7 +33,8 @@ public enum Kind {
     ARRAY,
     IF_STMT,
     WHILE_STMT,
-    METHOD_CALL;
+    METHOD_CALL,
+    BOOLEAN_LITERAL;
 
 
     private final String name;
