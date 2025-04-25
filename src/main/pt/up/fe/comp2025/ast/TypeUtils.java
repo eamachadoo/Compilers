@@ -95,7 +95,7 @@ public class TypeUtils {
                 }
                 yield new Type(baseType.getName(), false);
             }
-            case "Length" -> newIntType();  // ✅ Fix added here
+            case "Length" -> newIntType();  // rever por causa de length como send um nome de var
             default -> throw new RuntimeException("Unsupported expression kind: " + kind);
         };
     }

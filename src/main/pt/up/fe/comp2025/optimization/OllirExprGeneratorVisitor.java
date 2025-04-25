@@ -53,10 +53,27 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
                 value = node.get("val");
             } else if (node.hasAttribute("intValue")) {
                 value = node.get("intValue");
+            } else if (node.getKind().equals("IntegerLiteral") && node.toString().matches("\\d+")) {
+                // If the node is an IntegerLiteral and its string representation is a number, use that
+                value = node.toString();
             } else {
-                // Default to 0 if no attribute is found
-                System.err.println("Warning: IntegerLiteral node does not have a value attribute. Using 0 as default.");
-                value = "0";
+                // Try to extract a number from the node's string representation
+                String nodeStr = node.toString();
+                if (nodeStr != null && !nodeStr.isEmpty()) {
+                    // Extract digits from the string
+                    String digits = nodeStr.replaceAll("\\D", "");
+                    if (!digits.isEmpty()) {
+                        value = digits;
+                    } else {
+                        // Default to 0 if no digits are found
+                        System.err.println("Warning: IntegerLiteral node does not have a value attribute. Using 0 as default.");
+                        value = "0";
+                    }
+                } else {
+                    // Default to 0 if no attribute is found
+                    System.err.println("Warning: IntegerLiteral node does not have a value attribute. Using 0 as default.");
+                    value = "0";
+                }
             }
         } catch (Exception e) {
             System.err.println("Error getting value from IntegerLiteral node: " + e.getMessage());
