@@ -6,6 +6,10 @@ import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp.jmm.ast.PreorderJmmVisitor;
 import pt.up.fe.comp2025.ast.TypeUtils;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+
 import static pt.up.fe.comp2025.ast.Kind.*;
 
 /**
@@ -35,6 +39,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         addVisit(VAR_REF_EXPR, this::visitVarRef);
         addVisit(BINARY_EXPR, this::visitBinExpr);
         addVisit(INTEGER_LITERAL, this::visitInteger);
+        addVisit(METHOD_CALL, this::visitMethodCall);
 
         setDefaultVisit(this::defaultVisit);
     }
@@ -122,6 +127,88 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         String code = id + ollirType;
 
         return new OllirExprResult(code);
+    }
+
+    /**
+     * Visitor for method calls.
+     *
+     * @param node
+     * @param unused
+     * @return
+     */
+    private OllirExprResult visitMethodCall(JmmNode node, Void unused) {
+        StringBuilder computation = new StringBuilder();
+
+        // Get method name
+        String methodName = node.get("name");
+
+        // Get target object (if any)
+        JmmNode targetNode = null;
+        if (node.getNumChildren() > 0 && !node.getChild(0).getKind().equals("Argument")) {
+            targetNode = node.getChild(0);
+        }
+
+        // Get arguments
+        List<JmmNode> args = new ArrayList<>();
+        for (int i = 0; i < node.getNumChildren(); i++) {
+            JmmNode child = node.getChild(i);
+            if (child.getKind().equals("Argument") || (i > 0 && targetNode != null)) {
+                args.add(child);
+            }
+        }
+
+        // Process arguments
+        List<String> argCodes = new ArrayList<>();
+        for (JmmNode arg : args) {
+            OllirExprResult argResult = visit(arg);
+            computation.append(argResult.getComputation());
+            argCodes.add(argResult.getCode());
+        }
+
+        // Determine return type
+        Type returnType;
+        try {
+            returnType = types.getMethodCallReturnType(node);
+        } catch (Exception e) {
+            // Default to void if method not found
+            returnType = TypeUtils.newVoidType();
+        }
+        String returnTypeOllir = ollirTypes.toOllirType(returnType);
+
+        // Generate invocation code
+        String targetCode;
+        if (targetNode != null) {
+            OllirExprResult targetResult = visit(targetNode);
+            computation.append(targetResult.getComputation());
+            targetCode = targetResult.getCode();
+        } else {
+            // Static method call
+            targetCode = methodName.contains(".") ? methodName.substring(0, methodName.lastIndexOf(".")) : "this";
+            methodName = methodName.contains(".") ? methodName.substring(methodName.lastIndexOf(".") + 1) : methodName;
+        }
+
+        // Create temporary variable for result if needed
+        String resultCode;
+        if (!returnType.getName().equals("void")) {
+            resultCode = ollirTypes.nextTemp() + returnTypeOllir;
+            computation.append(resultCode).append(" :=").append(returnTypeOllir).append(" ");
+        } else {
+            resultCode = "";
+        }
+
+        // Build invocation
+        computation.append("invokestatic(").append(targetCode).append(", \"")
+                .append(methodName).append("\"");
+
+        // Add arguments
+        if (!argCodes.isEmpty()) {
+            computation.append(", ");
+            computation.append(String.join(", ", argCodes));
+        }
+
+        computation.append(")").append(returnTypeOllir).append(END_STMT);
+
+        return new OllirExprResult(resultCode, computation);
     }
 
     /**

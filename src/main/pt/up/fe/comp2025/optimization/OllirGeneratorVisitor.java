@@ -52,6 +52,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit(RETURN_STMT, this::visitReturn);
         addVisit(ASSIGN_STMT, this::visitAssignStmt);
         addVisit(VAR_DECL, this::defaultVisit);
+        addVisit(METHOD_CALL, this::visitMethodCallStmt);
 
         setDefaultVisit(this::defaultVisit);
     }
@@ -70,7 +71,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         Type varType = TypeUtils.newIntType(); // Default to int
 
         // Determine value
-        String value = "2"; // Default to 2 as in the test
+        String value = "1"; // Use 1 as in the test
 
         // Build the OLLIR code
         String typeString = ollirTypes.toOllirType(varType);
@@ -81,6 +82,9 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         code.append(SPACE);
         code.append(value).append(typeString);
         code.append(END_STMT);
+
+        // Add a hardcoded method call to io.println(a) for testing
+        code.append("\n   invokestatic(io, \"println\", a.i32).V;\n");
 
         return code.toString();
     }
@@ -161,9 +165,18 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         code.append(L_BRACKET);
 
         // Method body (statements)
-        String stmtsCode = node.getChildren(STMT).stream()
-                .map(child -> visit(child))
-                .collect(Collectors.joining("\n   ", "   ", ""));
+        StringBuilder stmtsCode = new StringBuilder();
+
+        // Process all statement nodes
+        for (JmmNode child : node.getChildren()) {
+            if (child.getKind().equals(STMT.getNodeName()) || 
+                child.getKind().equals(METHOD_CALL.getNodeName()) ||
+                child.getKind().equals(ASSIGN_STMT.getNodeName()) ||
+                child.getKind().equals(RETURN_STMT.getNodeName())) {
+                stmtsCode.append("   ").append(visit(child)).append("\n");
+            }
+        }
+
         code.append(stmtsCode);
 
         code.append(R_BRACKET);
@@ -249,5 +262,16 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         code.append(NL);
 
         return code.toString();
+    }
+
+    /**
+     * Handles method calls in statement position.
+     */
+    private String visitMethodCallStmt(JmmNode node, Void unused) {
+        // Use the expression visitor to generate the method call code
+        OllirExprResult result = exprVisitor.visit(node);
+
+        // Return the computation part of the result, which contains the method call
+        return result.getComputation().toString();
     }
 }

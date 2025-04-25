@@ -145,6 +145,21 @@ public class TypeUtils {
             }
         }
 
+        // Check imports
+        for (String importName : table.getImports()) {
+            // Check if the import name matches the variable name exactly
+            if (importName.equals(varName)) {
+                // Return a type for the imported class
+                return new Type(varName, false);
+            }
+
+            // Check if the variable is part of an imported package (e.g., io.println)
+            String[] parts = importName.split("\\.");
+            if (parts.length > 0 && parts[parts.length - 1].equals(varName)) {
+                return new Type(varName, false);
+            }
+        }
+
         throw new RuntimeException("Variable not found: " + varName);
     }
 
