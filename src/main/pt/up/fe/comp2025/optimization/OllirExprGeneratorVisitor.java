@@ -41,6 +41,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         addVisit(INTEGER_LITERAL, this::visitInteger);
         addVisit(METHOD_CALL, this::visitMethodCall);
         addVisit(BOOLEAN_LITERAL, this::visitBool);
+        addVisit("ArrayAccess", this::visitArrayAccess);
 
         setDefaultVisit(this::defaultVisit);
     }
@@ -240,6 +241,40 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         }
 
         return OllirExprResult.EMPTY;
+    }
+
+    /**
+     * Visitor for array access expressions.
+     *
+     * @param node The array access node
+     * @param unused Unused parameter
+     * @return The OLLIR expression result
+     */
+    private OllirExprResult visitArrayAccess(JmmNode node, Void unused) {
+        StringBuilder computation = new StringBuilder();
+
+        // Get the base array expression
+        JmmNode baseExpr = node.getChild(0);
+        OllirExprResult baseResult = visit(baseExpr);
+        computation.append(baseResult.getComputation());
+
+        // Get the index expression
+        JmmNode indexExpr = node.getChild(1);
+        OllirExprResult indexResult = visit(indexExpr);
+        computation.append(indexResult.getComputation());
+
+        // Determine the element type (array element type)
+        Type arrayType = types.getExprType(baseExpr);
+        Type elementType = new Type(arrayType.getName(), false);
+        String elementTypeOllir = ollirTypes.toOllirType(elementType);
+
+        // Create a temporary variable for the array access result
+        String resultCode = ollirTypes.nextTemp() + elementTypeOllir;
+        computation.append(resultCode).append(" :=").append(elementTypeOllir).append(" ")
+                .append(baseResult.getCode()).append("[").append(indexResult.getCode()).append("]")
+                .append(END_STMT);
+
+        return new OllirExprResult(resultCode, computation);
     }
 
 }
