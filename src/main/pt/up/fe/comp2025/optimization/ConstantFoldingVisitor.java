@@ -27,6 +27,10 @@ public class ConstantFoldingVisitor extends PreorderJmmVisitor<Void, Void> {
     }
 
     private Void processBinaryExpression(JmmNode node, Void context) {
+        // First, visit children to fold any nested expressions
+        visit(node.getChild(0), context);
+        visit(node.getChild(1), context);
+
         JmmNode lhs = node.getChild(0);
         JmmNode rhs = node.getChild(1);
 
