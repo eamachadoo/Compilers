@@ -69,21 +69,21 @@ public class ConstantPropagationVisitor extends PreorderJmmVisitor<Map<String, O
     }
 
     private void replaceNodeWithLiteral(JmmNode node, Object value) {
-        // Since we can't directly modify the node structure, we'll use a workaround
-        // We'll create a new node with the literal value and use node.replace
-        // This is a placeholder implementation that might need to be adjusted
-        // based on the actual JmmNode API
-
+        // Modify the existing node to be a literal
         if (value instanceof Integer) {
-            // For now, just log that we would replace the node
-            System.out.println("Would replace node " + node + " with integer literal " + value);
-
-            // In a real implementation, we would do something like:
-            // JmmNode literalNode = createIntegerLiteral((Integer) value);
-            // node.replace(literalNode);
+            // Change the kind of the node to INTEGER_LITERAL
+            node.put("kind", INTEGER_LITERAL.toString());
+            // Set the value attribute
+            node.put("value", value.toString());
+            // Remove any children if present
+            node.getChildren().clear();
         } else if (value instanceof Boolean) {
-            // Handle boolean literals if needed
-            System.out.println("Would replace node " + node + " with boolean literal " + value);
+            // Change the kind of the node to BOOLEAN_LITERAL
+            node.put("kind", BOOLEAN_LITERAL.toString());
+            // Set the value attribute
+            node.put("value", value.toString());
+            // Remove any children if present
+            node.getChildren().clear();
         }
     }
 }
