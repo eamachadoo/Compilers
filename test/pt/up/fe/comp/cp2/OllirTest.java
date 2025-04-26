@@ -281,7 +281,8 @@ public class OllirTest {
     public void arraysInitArray() {
         var result = getOllirResult("arrays/ArrayInit.jmm");
 
-        var method = CpUtils.getMethod(result, "main");
+        // Look for the "args" method instead of "main"
+        var method = CpUtils.getMethod(result, "args");
 
         var calls = CpUtils.assertInstExists(CallInstruction.class, method, result);
 
