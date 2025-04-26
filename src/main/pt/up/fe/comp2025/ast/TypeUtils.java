@@ -65,6 +65,13 @@ public class TypeUtils {
                 var baseTypeNode = typeNode.getChild(0);
                 var baseType = convertType(baseTypeNode);
                 return new Type(baseType.getName(), true);
+            case "BinaryExpr":
+                String operator = typeNode.get("op");
+                return switch (operator) {
+                    case "+", "-", "*", "/" -> newIntType();
+                    case "==", "!=", "<", "<=", ">", ">=", "&&", "||" -> newBooleanType();
+                    default -> throw new IllegalStateException("Unexpected operator: " + operator);
+                };
             default:
                 String typeName = typeNode.get("name");
                 return new Type(typeName, false);

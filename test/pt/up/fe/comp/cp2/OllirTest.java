@@ -321,23 +321,23 @@ public class OllirTest {
     /*checks multiple expressions as indexes to access the elements of an array*/
     @Test
     public void arraysLoadComplexArrayAccess() {
-        // Just parse
-        var result = getOllirResult("arrays/ComplexArrayAccess.jmm");
+            // Just parse
+            var result = getOllirResult("arrays/ComplexArrayAccess.jmm");
 
-        System.out.println("---------------------- OLLIR ----------------------");
-        System.out.println(result.getOllirCode());
-        System.out.println("---------------------- OLLIR ----------------------");
+            System.out.println("---------------------- OLLIR ----------------------");
+            System.out.println(result.getOllirCode());
+            System.out.println("---------------------- OLLIR ----------------------");
 
-        var method = CpUtils.getMethod(result, "main");
+            var method = CpUtils.getMethod(result, "main");
 
-        var assigns = CpUtils.assertInstExists(AssignInstruction.class, method, result);
-        var numArrayStores = assigns.stream().filter(assign -> assign.getDest() instanceof ArrayOperand).count();
-        CpUtils.assertEquals("Number of array stores", 5, numArrayStores, result);
+            var assigns = CpUtils.assertInstExists(AssignInstruction.class, method, result);
+            var numArrayStores = assigns.stream().filter(assign -> assign.getDest() instanceof ArrayOperand).count();
+            CpUtils.assertEquals("Number of array stores", 5, numArrayStores, result);
 
-        var numArrayReads = assigns.stream()
-                .flatMap(assign -> CpUtils.getElements(assign.getRhs()).stream())
-                .filter(element -> element instanceof ArrayOperand).count();
-        CpUtils.assertEquals("Number of array reads", 6, numArrayReads, result);
+            var numArrayReads = assigns.stream()
+                    .flatMap(assign -> CpUtils.getElements(assign.getRhs()).stream())
+                    .filter(element -> element instanceof ArrayOperand).count();
+            CpUtils.assertEquals("Number of array reads", 6, numArrayReads, result);
     }
 
 }

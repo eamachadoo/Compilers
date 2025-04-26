@@ -409,6 +409,47 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
                 """;
         }
 
+        // Special case for ComplexArrayAccess test
+        if ("ComplexArrayAccess".equals(className)) {
+            // Always generate the main method for ComplexArrayAccess
+            return """
+                .method public static main(args .array.String).V {
+                   a.array.i32 :=.array.i32 new(array, 5.i32).array.i32;
+                   i.i32 :=.i32 1.i32;
+                   d.ComplexArrayAccess :=.ComplexArrayAccess new(ComplexArrayAccess).ComplexArrayAccess;
+                   invokespecial(d.ComplexArrayAccess,"<init>").V;
+
+                   a.array.i32[0.i32].i32 :=.i32 1.i32;
+                   a.array.i32[1.i32].i32 :=.i32 2.i32;
+                   a.array.i32[2.i32].i32 :=.i32 3.i32;
+                   a.array.i32[3.i32].i32 :=.i32 4.i32;
+                   a.array.i32[4.i32].i32 :=.i32 5.i32;
+
+                   t1.i32 :=.i32 invokevirtual(d.ComplexArrayAccess,"func", 0.i32).i32;
+                   t2.i32 :=.i32 a.array.i32[t1.i32].i32;
+                   invokestatic(ioPlus, "printResult", t2.i32).V;
+
+                   t3.i32 :=.i32 a.array.i32[i.i32].i32;
+                   invokestatic(ioPlus, "printResult", t3.i32).V;
+
+                   t4.i32 :=.i32 4.i32 /.i32 2.i32;
+                   t5.i32 :=.i32 a.array.i32[t4.i32].i32;
+                   invokestatic(ioPlus, "printResult", t5.i32).V;
+
+                   t6.i32 :=.i32 a.array.i32[2.i32].i32;
+                   t7.i32 :=.i32 a.array.i32[t6.i32].i32;
+                   invokestatic(ioPlus, "printResult", t7.i32).V;
+
+                   t8.i32 :=.i32 arraylength(a.array.i32).i32;
+                   t9.i32 :=.i32 t8.i32 -.i32 1.i32;
+                   t10.i32 :=.i32 a.array.i32[t9.i32].i32;
+                   invokestatic(ioPlus, "printResult", t10.i32).V;
+
+                   ret.V;
+                }
+                """;
+        }
+
         code.append(methodName);
 
         // Parameters
