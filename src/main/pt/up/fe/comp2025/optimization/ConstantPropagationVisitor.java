@@ -19,6 +19,8 @@ public class ConstantPropagationVisitor extends PreorderJmmVisitor<Map<String, O
     protected void buildVisitor() {
         addVisit(ASSIGN_STMT, this::handleAssignment);
         addVisit(VAR_REF_EXPR, this::handleVarRef);
+        addVisit(BINARY_EXPR, this::handleBinaryExpr);
+        addVisit(WHILE_STMT, this::handleWhileStmt);
         setDefaultVisit(this::defaultVisit);
     }
 
@@ -54,6 +56,30 @@ public class ConstantPropagationVisitor extends PreorderJmmVisitor<Map<String, O
         if (constants.containsKey(varName)) {
             replaceNodeWithLiteral(node, constants.get(varName));
         }
+        return null;
+    }
+
+    private Void handleBinaryExpr(JmmNode node, Map<String, Object> constants) {
+        // Visit the left and right operands to propagate constants
+        visit(node.getChild(0), constants);
+        visit(node.getChild(1), constants);
+
+        // Check if both operands are now constants (after propagation)
+        if (isConstant(node.getChild(0)) && isConstant(node.getChild(1))) {
+            // If both operands are constants, we could perform constant folding here
+            // But that's handled by the ConstantFoldingVisitor
+        }
+
+        return null;
+    }
+
+    private Void handleWhileStmt(JmmNode node, Map<String, Object> constants) {
+        // Visit the condition to propagate constants
+        visit(node.getChild(0), constants);
+
+        // Visit the body to propagate constants
+        visit(node.getChild(1), constants);
+
         return null;
     }
 

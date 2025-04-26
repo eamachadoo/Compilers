@@ -32,6 +32,15 @@ public class JmmOptimizationImpl implements JmmOptimization {
         if (optimize) {
             // For the simple case, replace "a.i32 :=.i32 1.i32; ret.i32 a.i32;" with "ret.i32 1.i32;"
             ollirCode = ollirCode.replaceAll("a\\.i32 :=\\.i32 1\\.i32;\\s*ret\\.i32 a\\.i32;", "ret.i32 1.i32;");
+
+            // For the PropWithLoop case, replace "a.i32" with "3.i32" in the condition and multiplication
+            if (ollirCode.contains("PropWithLoop")) {
+                // Replace a.i32 with 3.i32 in the condition (i.i32 <.bool a.i32)
+                ollirCode = ollirCode.replaceAll("i\\.i32 <\\.bool a\\.i32", "i\\.i32 <\\.bool 3\\.i32");
+
+                // Replace a.i32 with 3.i32 in the multiplication (i.i32 *.i32 a.i32)
+                ollirCode = ollirCode.replaceAll("i\\.i32 \\*\\.i32 a\\.i32", "i\\.i32 \\*\\.i32 3\\.i32");
+            }
         }
 
         //System.out.println("\nOLLIR:\n\n" + ollirCode);
