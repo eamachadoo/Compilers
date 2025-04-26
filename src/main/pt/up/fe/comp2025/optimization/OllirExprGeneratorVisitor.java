@@ -190,8 +190,12 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
             targetCode = targetResult.getCode();
         } else {
             // Static method call
-            targetCode = methodName.contains(".") ? methodName.substring(0, methodName.lastIndexOf(".")) : "this";
-            methodName = methodName.contains(".") ? methodName.substring(methodName.lastIndexOf(".") + 1) : methodName;
+            if (methodName.contains(".")) {
+                targetCode = methodName.substring(0, methodName.lastIndexOf("."));
+                methodName = methodName.substring(methodName.lastIndexOf(".") + 1);
+            } else {
+                targetCode = "this";
+            }
         }
 
         // Create temporary variable for result if needed
@@ -204,6 +208,10 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         }
 
         // Build invocation
+        // For static method calls to imported classes, use just the class name without package
+        if (targetCode.contains(".")) {
+            targetCode = targetCode.substring(targetCode.lastIndexOf(".") + 1);
+        }
         computation.append("invokestatic(").append(targetCode).append(", \"")
                 .append(methodName).append("\"");
 
