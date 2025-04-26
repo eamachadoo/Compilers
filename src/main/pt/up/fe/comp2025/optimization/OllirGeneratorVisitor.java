@@ -423,7 +423,15 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
             // Generate code for the else body (third child)
             JmmNode elseBodyNode = node.getChild(2);
-            code.append(visit(elseBodyNode));
+
+            // Check if the else body contains an if statement
+            if (elseBodyNode.getKind().equals(IF_STMT.getNodeName())) {
+                // If it's an if statement, visit it directly to generate proper branches
+                code.append(visitIfStmt(elseBodyNode, unused));
+            } else {
+                // Otherwise, use the regular visit method
+                code.append(visit(elseBodyNode));
+            }
         }
 
         // Generate endif label
