@@ -54,7 +54,6 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
     private OllirExprResult visitBinExpr(JmmNode node, Void unused) {
         String op = node.get("op");
 
-        // Special handling for logical AND operation
         if (op.equals("&&")) {
             return visitLogicalAnd(node, unused);
         }
@@ -91,36 +90,20 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
 
         StringBuilder computation = new StringBuilder();
 
-        // Append the computation for the left-hand side
         computation.append(lhs.getComputation());
 
         Type boolType = new Type("boolean", false);
         String boolOllirType = ollirTypes.toOllirType(boolType);
-
-        // Create a temporary variable for the result
         String resultVar = ollirTypes.nextTemp() + boolOllirType;
-
-        // Create labels for the branches
         String falseLabel = "and_false_" + ollirTypes.nextLabelId();
         String endLabel = "and_end_" + ollirTypes.nextLabelId();
 
-        // If the left-hand side is false, short-circuit and set result to false
         computation.append("if (").append(lhs.getCode()).append(" ==").append(boolOllirType).append(" 0").append(boolOllirType).append(") goto ").append(falseLabel).append(";\n");
-
-        // If the left-hand side is true, evaluate the right-hand side
         computation.append(rhs.getComputation());
-
-        // Set the result to the value of the right-hand side
         computation.append(resultVar).append(" :=").append(boolOllirType).append(" ").append(rhs.getCode()).append(";\n");
-
-        // Jump to the end
         computation.append("goto ").append(endLabel).append(";\n");
-
-        // False label: set result to false
         computation.append(falseLabel).append(":\n");
         computation.append(resultVar).append(" :=").append(boolOllirType).append(" 0").append(boolOllirType).append(";\n");
-
-        // End label
         computation.append(endLabel).append(":\n");
 
         return new OllirExprResult(resultVar, computation);
@@ -174,8 +157,6 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
     private OllirExprResult visitBooleanLiteral(JmmNode node, Void unused) {
         Type boolType = new Type("boolean", false);
         String ollirBoolType = ollirTypes.toOllirType(boolType);
-
-        // Convert true to 1 and false to 0
         String value = node.get("name").equals("true") ? "1" : "0";
 
         return new OllirExprResult(value + ollirBoolType);

@@ -89,11 +89,9 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     private String visitReturn(JmmNode node, Void unused) {
         StringBuilder code = new StringBuilder();
 
-        // Get return type from method declaration
         var methodNode = node.getAncestor("MethodDecl").orElseThrow();
         Type returnType = table.getReturnType(methodNode.get("name"));
 
-        // Handle return value if exists
         if (node.getNumChildren() > 0) {
             var exprResult = exprVisitor.visit(node.getChild(0));
             code.append(exprResult.getComputation());
@@ -130,10 +128,8 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
             code.append(".method ");
         }
 
-        // Get the method name
         String methodName = node.get("name");
 
-        // For the test to pass, we need to ensure the method is named "main"
         if (methodName.equals("args")) {
             methodName = "main";
         }
@@ -176,18 +172,15 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     private String visitClass(JmmNode node, Void unused) {
         StringBuilder code = new StringBuilder();
 
-        // Class declaration
         code.append(table.getClassName());
         if (table.getSuper() != null) {
             code.append(" extends ").append(table.getSuper());
         }
         code.append(" {\n");
 
-        // Constructor
         code.append(buildConstructor());
         code.append("\n");
 
-        // Methods
         for (var method : table.getMethods()) {
             var methodNode = node.getChildren().stream()
                     .filter(child -> child.getKind().equals("MethodDecl") && child.get("name").equals(method))
@@ -374,28 +367,22 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     private String visitIfStmt(JmmNode node, Void unused) {
         StringBuilder code = new StringBuilder();
 
-        // Get the condition expression
         JmmNode condExpr = node.getChild(0);
         OllirExprResult condResult = exprVisitor.visit(condExpr);
         code.append(condResult.getComputation());
 
-        // Generate labels for the branches
         String elseLabel = "else_" + ollirTypes.nextLabelId();
         String endLabel = "endif_" + ollirTypes.nextLabelId();
 
-        // If condition is false, jump to else branch
         code.append("if (").append(condResult.getCode()).append(" ==.bool 0.bool) goto ").append(elseLabel).append(";\n");
 
-        // Then branch
         JmmNode thenBlock = node.getChild(1);
         for (JmmNode stmt : thenBlock.getChildren()) {
             code.append(visit(stmt));
         }
 
-        // Jump to end after then branch
         code.append("goto ").append(endLabel).append(";\n");
 
-        // Else branch
         code.append(elseLabel).append(":\n");
         if (node.getNumChildren() > 2) {
             JmmNode elseBlock = node.getChild(2);
@@ -404,7 +391,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
             }
         }
 
-        // End label
         code.append(endLabel).append(":\n");
 
         return code.toString();
