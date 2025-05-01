@@ -54,8 +54,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit(ASSIGN_STMT, this::visitAssignStmt);
         addVisit(IMPORT_DECL, this::visitImportDecl);
         addVisit(METHOD_CALL, this::visitMethodCall);
-
-        // Add visit method for ExprStmt nodes
         addVisit("ExprStmt", this::visitExprStmt);
 
 //        setDefaultVisit(this::defaultVisit);
@@ -63,12 +61,10 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
 
     private String visitAssignStmt(JmmNode node, Void unused) {
-        // Get left and right children - CORRECTED to match semantic analysis pattern
-        String lhsVar = node.get("name");  // Get variable name directly from assign node
-        JmmNode rhsExpr = node.getChild(0);  // First child is the RHS expression
+        String lhsVar = node.get("name");
+        JmmNode rhsExpr = node.getChild(0);
 
-        // Get types
-        Type lhsType = types.getVarRefExprType(node, table);  // Get type from symbol table
+        Type lhsType = types.getVarRefExprType(node, table);
         if (lhsType == null) {
             throw new RuntimeException("Unknown variable type for: " + lhsVar);
         }
@@ -77,15 +73,13 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         StringBuilder code = new StringBuilder();
 
-        // Handle RHS expression
         OllirExprResult rhsResult = exprVisitor.visit(rhsExpr);
         code.append(rhsResult.getComputation());
 
-        // Build assignment
-        code.append(lhsVar).append(ollirType)        // LHS with type
-                .append(" :=").append(ollirType)       // Assignment operator with type
-                .append(" ").append(rhsResult.getCode()) // RHS value
-                .append(END_STMT);                      // End statement
+        code.append(lhsVar).append(ollirType)
+                .append(" :=").append(ollirType)
+                .append(" ").append(rhsResult.getCode())
+                .append(END_STMT);
 
         return code.toString();
     }
@@ -128,7 +122,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     private String visitMethodDecl(JmmNode node, Void unused) {
         StringBuilder code = new StringBuilder();
 
-        // Method modifiers
         boolean isPublic = node.getBoolean("isPublic", false);
         if (isPublic) {
             code.append(".method public ");
@@ -136,10 +129,8 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
             code.append(".method ");
         }
 
-        // Method name
         code.append(node.get("name"));
 
-        // Parameters
         code.append("(");
         String paramsCode = node.getChildren(PARAM).stream()
                 .map(this::visit)
@@ -147,22 +138,24 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         code.append(paramsCode);
         code.append(")");
 
-        // Return type
         Type returnType = table.getReturnType(node.get("name"));
         code.append(ollirTypes.toOllirType(returnType));
 
-        // Method body
         code.append(" {\n");
 
-        // Statements
-        String stmtsCode = node.getChildren(STMT).stream()
-                .map(this::visit)
-                .collect(Collectors.joining("\n    ", "    ", ""));
-        code.append(stmtsCode);
+        for (JmmNode stmt : node.getChildren(STMT)) {
+            String stmtCode = visit(stmt);
 
-        // Ensure there's at least a return statement
+            String[] lines = stmtCode.split("\n");
+            for (String line : lines) {
+                if (!line.trim().isEmpty()) {
+                    code.append("    ").append(line).append("\n");
+                }
+            }
+        }
+
         if (node.getChildren(RETURN_STMT).isEmpty()) {
-            code.append("\n    ret").append(ollirTypes.toOllirType(returnType)).append(";\n");
+            code.append("    ret").append(ollirTypes.toOllirType(returnType)).append(";\n");
         }
 
         code.append("}\n");
@@ -353,7 +346,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
             code.append(", \"").append(methodName).append("\"");
 
-            // Add arguments
             for (OllirExprResult arg : argResults) {
                 code.append(", ").append(arg.getCode());
             }

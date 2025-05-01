@@ -35,6 +35,8 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         addVisit(VAR_REF_EXPR, this::visitVarRef);
         addVisit(BINARY_EXPR, this::visitBinExpr);
         addVisit(INTEGER_LITERAL, this::visitInteger);
+        addVisit(NEW_ARRAY, this::visitNewArray);
+        addVisit("IntType", this::visitIntType);
 
 //        setDefaultVisit(this::defaultVisit);
     }
@@ -55,11 +57,9 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
 
         StringBuilder computation = new StringBuilder();
 
-        // code to compute the children
         computation.append(lhs.getComputation());
         computation.append(rhs.getComputation());
 
-        // code to compute self
         Type resType = types.getExprType(node);
         String resOllirType = ollirTypes.toOllirType(resType);
         String code = ollirTypes.nextTemp() + resOllirType;
@@ -86,6 +86,38 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
     }
 
     /**
+     * Handles new array expressions like 'new int[1]'.
+     */
+    private OllirExprResult visitNewArray(JmmNode node, Void unused) {
+        JmmNode sizeExpr = node.getChild(1);
+        OllirExprResult sizeResult = visit(sizeExpr);
+
+        JmmNode typeNode = node.getChild(0);
+        Type elementType = TypeUtils.convertType(typeNode);
+        Type arrayType = new Type(elementType.getName(), true);
+        String ollirArrayType = ollirTypes.toOllirType(arrayType);
+
+        StringBuilder computation = new StringBuilder();
+        computation.append(sizeResult.getComputation());
+
+        String tempVar = ollirTypes.nextTemp() + ollirArrayType;
+
+        computation.append(tempVar).append(" :=").append(ollirArrayType)
+                .append(" new(array, ").append(sizeResult.getCode()).append(")").append(ollirArrayType)
+                .append(END_STMT);
+
+        return new OllirExprResult(tempVar, computation);
+    }
+
+    /**
+     * Handles IntType nodes, which represent the type 'int' in the AST.
+     */
+    private OllirExprResult visitIntType(JmmNode node, Void unused) {
+        Type intType = TypeUtils.newIntType();
+        return new OllirExprResult(intType.getName());
+    }
+
+    /**
      * Default visitor. Visits every child node and return an empty result.
      *
      * @param node
@@ -93,12 +125,9 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
      * @return
      */
     private OllirExprResult defaultVisit(JmmNode node, Void unused) {
-
         for (var child : node.getChildren()) {
             visit(child);
         }
-
         return OllirExprResult.EMPTY;
     }
-
 }
