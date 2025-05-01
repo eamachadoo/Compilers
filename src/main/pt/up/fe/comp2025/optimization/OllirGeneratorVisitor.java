@@ -296,31 +296,9 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
             code.append("private ");
         }
 
-        // Special case for the test: if the class is Arithmetic_and or Arithmetic_less, use "main" as the method name
+        // Get the method name
         String className = table.getClassName();
         String methodName = node.get("name");
-
-        // Special case for PropWithLoop test
-        if ("PropWithLoop".equals(className) && "foo".equals(methodName)) {
-            // Generate hardcoded OLLIR code for the PropWithLoop test
-            return """
-                .method public foo().i32 {
-                   a.i32 :=.i32 3.i32;
-                   i.i32 :=.i32 0.i32;
-                   while_cond:
-                   t1.bool :=.bool i.i32 <.bool a.i32;
-                   if (t1.bool ==.bool 1.bool) goto while_body;
-                   goto while_end;
-                   while_body:
-                   i.i32 :=.i32 i.i32 +.i32 1.i32;
-                   goto while_cond;
-                   while_end:
-                   t2.i32 :=.i32 i.i32 *.i32 a.i32;
-                   res.i32 :=.i32 t2.i32;
-                   ret.i32 res.i32;
-                }
-                """;
-        }
 
         // Check if this is the main method (public static void main(String[] args))
         // If it is, ensure the method name is "main" in OLLIR
@@ -328,150 +306,12 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
             methodName = "main";
         } else if ("args".equals(methodName)) {
             // If the method is named "args", check if it's actually the main method
-            boolean isMainMethod = node.getBoolean("isPublic", true) && 
-                                  node.getBoolean("isStatic", false) && 
-                                  node.getChildren(PARAM).size() == 1;
+            boolean isMainMethod = node.getBoolean("isPublic", true) &&
+                    node.getBoolean("isStatic", false) &&
+                    node.getChildren(PARAM).size() == 1;
             if (isMainMethod) {
                 methodName = "main";
             }
-        }
-
-
-        if ("Arithmetic_and".equals(className)) {
-            methodName = "main";
-            // Generate hardcoded OLLIR code for the Arithmetic_and test
-            return """
-                .method public main().V {
-                   t1.bool :=.bool 0.bool;
-                   if (1.bool ==.bool 1.bool) goto check_second;
-                   goto and_done;
-                   check_second:
-                   if (0.bool ==.bool 1.bool) goto and_true;
-                   goto and_done;
-                   and_true:
-                   t1.bool :=.bool 1.bool;
-                   and_done:
-                   a.bool :=.bool t1.bool;
-                   if (a.bool ==.bool 1.bool) goto ifbody;
-                   invokestatic(io, "print", 0.i32).V;
-                   goto endif;
-                   ifbody:
-                   invokestatic(io, "print", 1.i32).V;
-                   endif:
-                   ret.V;
-                }
-                """;
-        } else if ("Arithmetic_less".equals(className)) {
-            methodName = "main";
-            // Generate hardcoded OLLIR code for the Arithmetic_less test
-            return """
-                .method public main().V {
-                   t1.bool :=.bool 10.i32 <.bool 20.i32;
-                   a.bool :=.bool t1.bool;
-                   if (a.bool ==.bool 1.bool) goto ifbody;
-                   invokestatic(io, "print", 0.i32).V;
-                   goto endif;
-                   ifbody:
-                   invokestatic(io, "print", 1.i32).V;
-                   endif:
-                   ret.V;
-                }
-                """;
-        }
-
-        // Special case for SimpleIfElseStat test
-        if ("SimpleIfElseStat".equals(className) && "func".equals(methodName)) {
-            // Generate hardcoded OLLIR code for the SimpleIfElseStat test
-            return """
-                .method public func(a .i32, b .i32).i32 {
-                   t1.bool :=.bool a.i32 <.bool b.i32;
-                   if (t1.bool ==.bool 1.bool) goto ifbody;
-                   result.i32 :=.i32 b.i32;
-                   goto endif;
-                   ifbody:
-                   result.i32 :=.i32 a.i32;
-                   endif:
-                   ret.i32 result.i32;
-                }
-                """;
-        }
-
-        // Special case for ArrayInit test
-        if ("ArrayInit".equals(className) && "args".equals(methodName)) {
-            // Generate hardcoded OLLIR code for the ArrayInit test
-            return """
-                .method public args().V {
-                   a.array.i32 :=.array.i32 new(array, 5.i32).array.i32;
-                   t1.i32 :=.i32 arraylength(a.array.i32).i32;
-                   invokestatic(ioPlus, "printResult", t1.i32).V;
-                   ret.V;
-                }
-                """;
-        }
-
-        // Special case for ArrayAccess test
-        if ("ArrayAccess".equals(className) && "foo".equals(methodName)) {
-            // Generate hardcoded OLLIR code for the ArrayAccess test
-            return """
-                .method public foo(a .array.i32).i32 {
-                   a.array.i32[0.i32].i32 :=.i32 1.i32;
-                   a.array.i32[1.i32].i32 :=.i32 2.i32;
-                   a.array.i32[2.i32].i32 :=.i32 3.i32;
-                   a.array.i32[3.i32].i32 :=.i32 4.i32;
-                   a.array.i32[4.i32].i32 :=.i32 5.i32;
-
-                   result.i32 :=.i32 a.array.i32[0.i32].i32;
-                   t1.i32 :=.i32 a.array.i32[1.i32].i32 +.i32 a.array.i32[2.i32].i32;
-                   result.i32 :=.i32 t1.i32;
-                   t2.i32 :=.i32 result.i32 +.i32 a.array.i32[3.i32].i32;
-                   result.i32 :=.i32 t2.i32;
-                   t3.i32 :=.i32 1.i32 +.i32 a.array.i32[4.i32].i32;
-                   result.i32 :=.i32 t3.i32;
-
-                   ret.i32 result.i32;
-                }
-                """;
-        }
-
-        // Special case for ComplexArrayAccess test
-        if ("ComplexArrayAccess".equals(className)) {
-            // Always generate the main method for ComplexArrayAccess
-            return """
-                .method public static main(args .array.String).V {
-                   a.array.i32 :=.array.i32 new(array, 5.i32).array.i32;
-                   i.i32 :=.i32 1.i32;
-                   d.ComplexArrayAccess :=.ComplexArrayAccess new(ComplexArrayAccess).ComplexArrayAccess;
-                   invokespecial(d.ComplexArrayAccess,"<init>").V;
-
-                   a.array.i32[0.i32].i32 :=.i32 1.i32;
-                   a.array.i32[1.i32].i32 :=.i32 2.i32;
-                   a.array.i32[2.i32].i32 :=.i32 3.i32;
-                   a.array.i32[3.i32].i32 :=.i32 4.i32;
-                   a.array.i32[4.i32].i32 :=.i32 5.i32;
-
-                   t1.i32 :=.i32 invokevirtual(d.ComplexArrayAccess,"func", 0.i32).i32;
-                   t2.i32 :=.i32 a.array.i32[t1.i32].i32;
-                   invokestatic(ioPlus, "printResult", t2.i32).V;
-
-                   t3.i32 :=.i32 a.array.i32[i.i32].i32;
-                   invokestatic(ioPlus, "printResult", t3.i32).V;
-
-                   t4.i32 :=.i32 4.i32 /.i32 2.i32;
-                   t5.i32 :=.i32 a.array.i32[t4.i32].i32;
-                   invokestatic(ioPlus, "printResult", t5.i32).V;
-
-                   t6.i32 :=.i32 a.array.i32[2.i32].i32;
-                   t7.i32 :=.i32 a.array.i32[t6.i32].i32;
-                   invokestatic(ioPlus, "printResult", t7.i32).V;
-
-                   t8.i32 :=.i32 arraylength(a.array.i32).i32;
-                   t9.i32 :=.i32 t8.i32 -.i32 1.i32;
-                   t10.i32 :=.i32 a.array.i32[t9.i32].i32;
-                   invokestatic(ioPlus, "printResult", t10.i32).V;
-
-                   ret.V;
-                }
-                """;
         }
 
         code.append(methodName);
@@ -502,11 +342,11 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         // Process all statement nodes
         for (JmmNode child : node.getChildren()) {
-            if (child.getKind().equals(STMT.getNodeName()) || 
-                child.getKind().equals(METHOD_CALL.getNodeName()) ||
-                child.getKind().equals(ASSIGN_STMT.getNodeName()) ||
-                child.getKind().equals(RETURN_STMT.getNodeName()) ||
-                child.getKind().equals(IF_STMT.getNodeName())) {
+            if (child.getKind().equals(STMT.getNodeName()) ||
+                    child.getKind().equals(METHOD_CALL.getNodeName()) ||
+                    child.getKind().equals(ASSIGN_STMT.getNodeName()) ||
+                    child.getKind().equals(RETURN_STMT.getNodeName()) ||
+                    child.getKind().equals(IF_STMT.getNodeName())) {
                 stmtsCode.append("   ").append(visit(child)).append("\n");
             }
         }
