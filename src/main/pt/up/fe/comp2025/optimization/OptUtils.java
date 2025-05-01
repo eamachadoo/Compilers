@@ -18,12 +18,14 @@ public class OptUtils {
 
 
     private final AccumulatorMap<String> temporaries;
+    private final AccumulatorMap<String> labels;
 
     private final TypeUtils types;
 
     public OptUtils(TypeUtils types) {
         this.types = types;
         this.temporaries = new AccumulatorMap<>();
+        this.labels = new AccumulatorMap<>();
     }
 
 
@@ -38,6 +40,14 @@ public class OptUtils {
         var nextTempNum = temporaries.add(prefix) - 1;
 
         return prefix + nextTempNum;
+    }
+
+    /**
+     * Generates a unique label ID for use in control flow instructions.
+     * @return A unique integer ID for a label
+     */
+    public int nextLabelId() {
+        return labels.add("label");
     }
 
     public String toOllirType(JmmNode typeNode) {
