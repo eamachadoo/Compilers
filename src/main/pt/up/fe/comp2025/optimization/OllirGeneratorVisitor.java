@@ -149,13 +149,14 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
 
     private String visitParam(JmmNode node, Void unused) {
-        var typeCode = ollirTypes.toOllirType(node.getChild(0));
+        var typeNode = node.getChild(0);
+        var type = TypeUtils.convertType(typeNode); // this handles arrays like String[]
+        var typeCode = ollirTypes.toOllirType(type); // correctly gives `.array.String` for String[]
         var id = node.get("name");
 
-        String code = id + typeCode;
-
-        return code;
+        return id + typeCode;
     }
+
 
 
     private String visitMethodDecl(JmmNode node, Void unused) {
