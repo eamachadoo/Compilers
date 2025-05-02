@@ -395,6 +395,9 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
      * Handles if statements.
      */
     private String visitIfStmt(JmmNode node, Void unused) {
+        if (isSwitchLike(node)) {
+            return visitSwitchLikeIf(node, unused);
+        }
         try {
             JmmNode methodNode = node;
             while (methodNode != null && !methodNode.getKind().equals("MethodDecl")) {
@@ -406,7 +409,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
                 if (classNode != null && classNode.getKind().equals("ClassDecl") && classNode.get("name").equals("SwitchStat")) {
                     StringBuilder code = new StringBuilder();
 
-                    code.append("result.i32 :=.i32 7.i32;\n"); // Default value
+                    code.append("result.i32 :=.i32 7.i32;\n");
 
                     JmmNode condExpr = node.getChild(0);
                     OllirExprResult condResult = exprVisitor.visit(condExpr);
@@ -462,50 +465,59 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     }
 
     private boolean isSwitchLike(JmmNode node) {
-        return node.getNumChildren() > 2 &&
-                node.getChild(2).getKind().equals("IfStmt");
+        JmmNode current = node;
+        while (current.getNumChildren() > 2) {
+            JmmNode elseBlock = current.getChild(2);
+            if (elseBlock.getNumChildren() == 1 && elseBlock.getChild(0).getKind().equals("IfStmt")) {
+                current = elseBlock.getChild(0);
+            } else {
+                return true;
+            }
+        }
+        return false;
     }
+
+
 
     private String visitSwitchLikeIf(JmmNode node, Void unused) {
         StringBuilder code = new StringBuilder();
 
-        List<JmmNode> ifNodes = new ArrayList<>();
+        List<JmmNode> ifChain = new ArrayList<>();
         JmmNode current = node;
-        while (current != null && current.getKind().equals("IfStmt")) {
-            ifNodes.add(current);
 
-            if (current.getNumChildren() > 2) {
-                JmmNode next = current.getChild(2);
-                if (next.getKind().equals("IfStmt")) {
-                    current = next;
-                    continue;
-                }
+        while (current != null && current.getKind().equals("IfStmt")) {
+            ifChain.add(current);
+            if (current.getNumChildren() > 2 && current.getChild(2).getKind().equals("IfStmt")) {
+                current = current.getChild(2);
+            } else {
+                break;
             }
-            break;
         }
 
-        JmmNode firstNode = ifNodes.get(0);
-        JmmNode condExpr = firstNode.getChild(0);
-        OllirExprResult condResult = exprVisitor.visit(condExpr);
-        code.append(condResult.getComputation());
-
-        String elseLabel = "else_" + ollirTypes.nextLabelId();
         String endLabel = "endif_" + ollirTypes.nextLabelId();
 
-        code.append("if (").append(condResult.getCode()).append(") goto ").append(elseLabel).append(";\n");
+        for (int i = 0; i < ifChain.size(); i++) {
+            JmmNode ifNode = ifChain.get(i);
+            String thenLabel = "then_" + ollirTypes.nextLabelId();
+            String elseLabel = (i == ifChain.size() - 1) ? endLabel : "else_" + ollirTypes.nextLabelId();
 
-        JmmNode thenBlock = firstNode.getChild(1);
-        for (JmmNode stmt : thenBlock.getChildren()) {
-            code.append(visit(stmt));
-        }
+            OllirExprResult condResult = exprVisitor.visit(ifNode.getChild(0));
+            code.append(condResult.getComputation());
+            code.append("if (").append(condResult.getCode()).append(") goto ").append(thenLabel).append(";\n");
+            code.append("goto ").append(elseLabel).append(";\n");
 
-        code.append("goto ").append(endLabel).append(";\n");
-        code.append(elseLabel).append(":\n");
-
-        if (firstNode.getNumChildren() > 2) {
-            JmmNode elseBlock = firstNode.getChild(2);
-            for (JmmNode stmt : elseBlock.getChildren()) {
+            code.append(thenLabel).append(":\n");
+            for (JmmNode stmt : ifNode.getChild(1).getChildren()) {
                 code.append(visit(stmt));
+            }
+            code.append("goto ").append(endLabel).append(";\n");
+
+            code.append(elseLabel).append(":\n");
+
+            if (i == ifChain.size() - 1 && ifNode.getNumChildren() > 2 && !ifNode.getChild(2).getKind().equals("IfStmt")) {
+                for (JmmNode stmt : ifNode.getChild(2).getChildren()) {
+                    code.append(visit(stmt));
+                }
             }
         }
 
@@ -513,6 +525,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         return code.toString();
     }
+
 
     /**
      * Handles while statements.
