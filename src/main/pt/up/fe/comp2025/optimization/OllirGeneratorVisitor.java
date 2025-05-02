@@ -62,20 +62,10 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         setDefaultVisit(this::defaultVisit);
     }
 
-    private String visitIfStmtOrSwitch(JmmNode node, Void unused) {
-        if (isSwitchLike(node)) {
-            return visitSwitchLikeIf(node, unused);
-        } else {
-            return visitIfStmt(node, unused);
-        }
-    }
-
-
     private String visitAssignStmt(JmmNode node, Void unused) {
         JmmNode rhsExpr = node.getChild(0);
         StringBuilder code = new StringBuilder();
 
-        // Check if this is an array assignment (array[index] = value)
         if (node.getKind().equals(ARRAY_ACCESS.name())) {
             JmmNode arrayExpr = node.getChild(0);
             JmmNode indexExpr = node.getChild(1);
@@ -99,13 +89,12 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
             return code.toString();
         }
 
-        // Regular variable assignment
         String lhsVar = node.get("name");
         String methodName = node.getAncestor("MethodDecl")
                 .map(m -> m.get("name"))
                 .orElse(null);
 
-        Type lhsType = types.getVarRefExprType(node, table);
+        Type lhsType = TypeUtils.getVarRefExprType(node, table);
         if (lhsType == null) {
             throw new RuntimeException("Unknown variable type for: " + lhsVar);
         }
@@ -160,7 +149,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
 
     private String visitParam(JmmNode node, Void unused) {
-
         var typeCode = ollirTypes.toOllirType(node.getChild(0));
         var id = node.get("name");
 
@@ -417,9 +405,14 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         return exprResult.getComputation();
     }
 
-    /**
-     * Handles if statements.
-     */
+    private String visitIfStmtOrSwitch(JmmNode node, Void unused) {
+        if (isSwitchLike(node)) {
+            return visitSwitchLikeIf(node, unused);
+        } else {
+            return visitIfStmt(node, unused);
+        }
+    }
+
     private String visitIfStmt(JmmNode node, Void unused) {
         if (isSwitchLike(node)) {
             return visitSwitchLikeIf(node, unused);
@@ -453,7 +446,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
                     return code.toString();
                 }
             }
-        } catch (Exception e) {
+        } catch (Exception ignored) {
         }
 
         if (isSwitchLike(node)) {
@@ -503,8 +496,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         return false;
     }
 
-
-
     private String visitSwitchLikeIf(JmmNode node, Void unused) {
         StringBuilder code = new StringBuilder();
 
@@ -552,13 +543,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         return code.toString();
     }
 
-
-    /**
-     * Handles while statements.
-     */
-    /**
-     * Handles array assignment statements like 'array[index] = value'.
-     */
     private String visitArrayAssignStmt(JmmNode node, Void unused) {
         String arrayName = node.get("name");
 
@@ -618,7 +602,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         return code.toString();
     }
-
 
     private String visitWhileStmt(JmmNode node, Void unused) {
         StringBuilder code = new StringBuilder();

@@ -32,7 +32,6 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         this.ollirTypes = new OptUtils(types);
     }
 
-
     @Override
     protected void buildVisitor() {
         addVisit(VAR_REF_EXPR, this::visitVarRef);
@@ -48,7 +47,6 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
 
         setDefaultVisit(this::defaultVisit);
     }
-
 
     private OllirExprResult visitInteger(JmmNode node, Void unused) {
         var intType = TypeUtils.newIntType();
@@ -88,9 +86,6 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         return new OllirExprResult(code, computation);
     }
 
-    /**
-     * Handles logical AND expressions with short-circuit evaluation.
-     */
     private OllirExprResult visitLogicalAnd(JmmNode node, Void unused) {
         var lhs = visit(node.getChild(0));
         var rhs = visit(node.getChild(1));
@@ -115,7 +110,6 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
 
         return new OllirExprResult(resultVar, computation);
     }
-
 
     private OllirExprResult visitVarRef(JmmNode node, Void unused) {
         String varName = node.get("name");
@@ -160,9 +154,6 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         throw new RuntimeException("Unresolved variable: " + varName);
     }
 
-    /**
-     * Handles new array expressions like 'new int[1]'.
-     */
     private OllirExprResult visitNewArray(JmmNode node, Void unused) {
         JmmNode sizeExpr = node.getChild(1);
         OllirExprResult sizeResult = visit(sizeExpr);
@@ -184,17 +175,11 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         return new OllirExprResult(tempVar, computation);
     }
 
-    /**
-     * Handles IntType nodes, which represent the type 'int' in the AST.
-     */
     private OllirExprResult visitIntType(JmmNode node, Void unused) {
         Type intType = TypeUtils.newIntType();
         return new OllirExprResult(intType.getName());
     }
 
-    /**
-     * Handles boolean literals (true/false).
-     */
     private OllirExprResult visitBooleanLiteral(JmmNode node, Void unused) {
         Type boolType = new Type("boolean", false);
         String ollirBoolType = ollirTypes.toOllirType(boolType);
