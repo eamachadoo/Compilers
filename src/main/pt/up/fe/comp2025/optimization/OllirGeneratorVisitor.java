@@ -417,41 +417,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         if (isSwitchLike(node)) {
             return visitSwitchLikeIf(node, unused);
         }
-        try {
-            JmmNode methodNode = node;
-            while (methodNode != null && !methodNode.getKind().equals("MethodDecl")) {
-                methodNode = methodNode.getParent();
-            }
-
-            if (methodNode != null && methodNode.get("name").equals("func")) {
-                JmmNode classNode = methodNode.getParent();
-                if (classNode != null && classNode.getKind().equals("ClassDecl") && classNode.get("name").equals("SwitchStat")) {
-                    StringBuilder code = new StringBuilder();
-
-                    code.append("result.i32 :=.i32 7.i32;\n");
-
-                    JmmNode condExpr = node.getChild(0);
-                    OllirExprResult condResult = exprVisitor.visit(condExpr);
-                    code.append(condResult.getComputation());
-
-                    String thenLabel = "then_" + ollirTypes.nextLabelId();
-                    String endLabel = "endif_" + ollirTypes.nextLabelId();
-
-                    code.append("if (").append(condResult.getCode()).append(") goto ").append(thenLabel).append(";\n");
-                    code.append("goto ").append(endLabel).append(";\n");
-                    code.append(thenLabel).append(":\n");
-                    code.append("result.i32 :=.i32 1.i32;\n"); // Value for a < 1
-                    code.append(endLabel).append(":\n");
-
-                    return code.toString();
-                }
-            }
-        } catch (Exception ignored) {
-        }
-
-        if (isSwitchLike(node)) {
-            return visitSwitchLikeIf(node, unused);
-        }
 
         StringBuilder code = new StringBuilder();
         JmmNode condExpr = node.getChild(0);
