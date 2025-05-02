@@ -498,23 +498,16 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
      */
     private String visitWhileStmt(JmmNode node, Void unused) {
         StringBuilder code = new StringBuilder();
-
-        // Generate labels for the loop
         String loopStartLabel = "loop_" + ollirTypes.nextLabelId();
         String loopEndLabel = "endloop_" + ollirTypes.nextLabelId();
 
-        // Loop start label
         code.append(loopStartLabel).append(":\n");
 
-        // Evaluate condition
         JmmNode condExpr = node.getChild(0);
         OllirExprResult condResult = exprVisitor.visit(condExpr);
         code.append(condResult.getComputation());
-
-        // If condition is false, jump to end of loop
         code.append("if (").append(condResult.getCode()).append(") goto ").append(loopEndLabel).append(";\n");
 
-        // Loop body
         JmmNode bodyStmt = node.getChild(1);
         if (bodyStmt.getKind().equals("BlockStmt")) {
             for (JmmNode stmt : bodyStmt.getChildren()) {
@@ -524,10 +517,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
             code.append(visit(bodyStmt));
         }
 
-        // Jump back to start of loop
         code.append("goto ").append(loopStartLabel).append(";\n");
-
-        // Loop end label
         code.append(loopEndLabel).append(":\n");
 
         return code.toString();
