@@ -39,8 +39,9 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         addVisit("IntType", this::visitIntType);
         addVisit("BooleanLiteral", this::visitBooleanLiteral);
         addVisit("Length", this::visitLength);
+        addVisit(ARRAY_ACCESS, this::visitArrayAccess);
 
-//        setDefaultVisit(this::defaultVisit);
+        setDefaultVisit(this::defaultVisit);
     }
 
 
@@ -220,6 +221,33 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
     }
 
     /**
+     * Handles array access operations like 'array[index]'.
+     */
+    private OllirExprResult visitArrayAccess(JmmNode node, Void unused) {
+        JmmNode arrayExpr = node.getChild(0);
+        JmmNode indexExpr = node.getChild(1);
+
+        OllirExprResult arrayResult = visit(arrayExpr);
+        OllirExprResult indexResult = visit(indexExpr);
+
+        StringBuilder computation = new StringBuilder();
+        computation.append(arrayResult.getComputation());
+        computation.append(indexResult.getComputation());
+
+        Type elementType = types.getExprType(node);
+        String ollirElementType = ollirTypes.toOllirType(elementType);
+
+        String tempVar = ollirTypes.nextTemp() + ollirElementType;
+
+        computation.append(tempVar).append(" :=").append(ollirElementType)
+                .append(" ").append(arrayResult.getCode()).append("[")
+                .append(indexResult.getCode()).append("]").append(ollirElementType)
+                .append(END_STMT);
+
+        return new OllirExprResult(tempVar, computation);
+    }
+
+    /**
      * Default visitor. Visits every child node and return an empty result.
      *
      * @param node
@@ -232,4 +260,5 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         }
         return OllirExprResult.EMPTY;
     }
+
 }

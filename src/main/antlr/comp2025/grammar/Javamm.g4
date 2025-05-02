@@ -104,13 +104,13 @@ param
     ;
 
 stmt
-    : LBRACE (stmt)* RBRACE                         #BlockStmt
-    | IF LPAREN expr RPAREN stmt (ELSE stmt)?       #IfStmt
-    | WHILE LPAREN expr RPAREN stmt                 #WhileStmt
-    | RETURN expr SEMICOLON                         #ReturnStmt
-    | expr SEMICOLON                                #ExprStmt
-    | name=ID EQUAL expr SEMICOLON                  #AssignStmt
-    | ID LBRACK expr RBRACK EQUAL expr SEMICOLON    #ArrayAssignStmt
+    : LBRACE (stmt)* RBRACE                             #BlockStmt
+    | IF LPAREN expr RPAREN stmt (ELSE stmt)?           #IfStmt
+    | WHILE LPAREN expr RPAREN stmt                     #WhileStmt
+    | RETURN expr SEMICOLON                             #ReturnStmt
+    | expr SEMICOLON                                    #ExprStmt
+    | name=ID EQUAL expr SEMICOLON                      #AssignStmt
+    | name=ID LBRACK expr RBRACK EQUAL expr SEMICOLON   #ArrayAssignStmt
     ;
 
 expr

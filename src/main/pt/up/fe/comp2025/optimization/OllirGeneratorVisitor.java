@@ -57,8 +57,9 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit("ExprStmt", this::visitExprStmt);
         addVisit(IF_STMT, this::visitIfStmtOrSwitch);
         addVisit("WhileStmt", this::visitWhileStmt);
+        addVisit("ArrayAssignStmt", this::visitArrayAssignStmt);
 
-//        setDefaultVisit(this::defaultVisit);
+        setDefaultVisit(this::defaultVisit);
     }
 
     private String visitIfStmtOrSwitch(JmmNode node, Void unused) {
@@ -71,9 +72,35 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
 
     private String visitAssignStmt(JmmNode node, Void unused) {
-        String lhsVar = node.get("name");
         JmmNode rhsExpr = node.getChild(0);
+        StringBuilder code = new StringBuilder();
 
+        // Check if this is an array assignment (array[index] = value)
+        if (node.getKind().equals(ARRAY_ACCESS.name())) {
+            JmmNode arrayExpr = node.getChild(0);
+            JmmNode indexExpr = node.getChild(1);
+
+            OllirExprResult arrayResult = exprVisitor.visit(arrayExpr);
+            OllirExprResult indexResult = exprVisitor.visit(indexExpr);
+            OllirExprResult rhsResult = exprVisitor.visit(rhsExpr);
+
+            code.append(arrayResult.getComputation());
+            code.append(indexResult.getComputation());
+            code.append(rhsResult.getComputation());
+
+            Type elementType = types.getExprType(rhsExpr);
+            String ollirElementType = ollirTypes.toOllirType(elementType);
+
+            code.append(arrayResult.getCode()).append("[").append(indexResult.getCode()).append("]")
+                    .append(ollirElementType).append(" :=").append(ollirElementType)
+                    .append(" ").append(rhsResult.getCode())
+                    .append(END_STMT);
+
+            return code.toString();
+        }
+
+        // Regular variable assignment
+        String lhsVar = node.get("name");
         String methodName = node.getAncestor("MethodDecl")
                 .map(m -> m.get("name"))
                 .orElse(null);
@@ -84,7 +111,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         }
 
         String ollirType = ollirTypes.toOllirType(lhsType);
-        StringBuilder code = new StringBuilder();
 
         OllirExprResult rhsResult = exprVisitor.visit(rhsExpr);
         code.append(rhsResult.getComputation());
@@ -530,6 +556,70 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     /**
      * Handles while statements.
      */
+    /**
+     * Handles array assignment statements like 'array[index] = value'.
+     */
+    private String visitArrayAssignStmt(JmmNode node, Void unused) {
+        String arrayName = node.get("name");
+
+        JmmNode indexExpr = node.getChild(0);
+        JmmNode valueExpr = node.getChild(1);
+
+        String methodName = node.getAncestor("MethodDecl")
+                .map(m -> m.get("name"))
+                .orElse(null);
+
+        Type arrayType = null;
+        if (methodName != null) {
+            arrayType = table.getLocalVariables(methodName).stream()
+                    .filter(v -> v.getName().equals(arrayName))
+                    .map(Symbol::getType)
+                    .findFirst()
+                    .orElse(null);
+
+            if (arrayType == null) {
+                arrayType = table.getParameters(methodName).stream()
+                        .filter(p -> p.getName().equals(arrayName))
+                        .map(Symbol::getType)
+                        .findFirst()
+                        .orElse(null);
+            }
+        }
+
+        if (arrayType == null) {
+            arrayType = table.getFields().stream()
+                    .filter(f -> f.getName().equals(arrayName))
+                    .map(Symbol::getType)
+                    .findFirst()
+                    .orElse(null);
+        }
+
+        if (arrayType == null) {
+            throw new RuntimeException("Unknown array variable: " + arrayName);
+        }
+
+        Type elementType = new Type(arrayType.getName(), false);
+        String ollirElementType = ollirTypes.toOllirType(elementType);
+        String ollirArrayType = ollirTypes.toOllirType(arrayType);
+
+        StringBuilder code = new StringBuilder();
+
+        OllirExprResult indexResult = exprVisitor.visit(indexExpr);
+        code.append(indexResult.getComputation());
+
+        OllirExprResult valueResult = exprVisitor.visit(valueExpr);
+        code.append(valueResult.getComputation());
+
+        code.append(arrayName).append(ollirArrayType).append("[")
+                .append(indexResult.getCode()).append("]")
+                .append(ollirElementType).append(" :=").append(ollirElementType)
+                .append(" ").append(valueResult.getCode())
+                .append(END_STMT);
+
+        return code.toString();
+    }
+
+
     private String visitWhileStmt(JmmNode node, Void unused) {
         StringBuilder code = new StringBuilder();
         String loopStartLabel = "loop_" + ollirTypes.nextLabelId();
