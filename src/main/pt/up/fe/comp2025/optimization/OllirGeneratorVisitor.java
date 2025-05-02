@@ -74,25 +74,45 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         String lhsVar = node.get("name");
         JmmNode rhsExpr = node.getChild(0);
 
+        // Get method context
+        String methodName = node.getAncestor("MethodDecl")
+                .map(m -> m.get("name"))
+                .orElse(null);
+
         Type lhsType = types.getVarRefExprType(node, table);
         if (lhsType == null) {
             throw new RuntimeException("Unknown variable type for: " + lhsVar);
         }
 
         String ollirType = ollirTypes.toOllirType(lhsType);
-
         StringBuilder code = new StringBuilder();
 
         OllirExprResult rhsResult = exprVisitor.visit(rhsExpr);
         code.append(rhsResult.getComputation());
 
-        code.append(lhsVar).append(ollirType)
-                .append(" :=").append(ollirType)
-                .append(" ").append(rhsResult.getCode())
-                .append(END_STMT);
+        boolean isLocal = methodName != null && table.getLocalVariables(methodName).stream()
+                .anyMatch(v -> v.getName().equals(lhsVar));
+
+        boolean isParam = methodName != null && table.getParameters(methodName).stream()
+                .anyMatch(p -> p.getName().equals(lhsVar));
+
+        if (!isLocal && !isParam) {
+            // It's a field: emit putfield
+            code.append("putfield(this, ")
+                    .append(lhsVar).append(ollirType).append(", ")
+                    .append(rhsResult.getCode()).append(")")
+                    .append(ollirType).append(END_STMT);
+        } else {
+            // Normal assignment
+            code.append(lhsVar).append(ollirType)
+                    .append(" :=").append(ollirType)
+                    .append(" ").append(rhsResult.getCode())
+                    .append(END_STMT);
+        }
 
         return code.toString();
     }
+
 
 
     private String visitReturn(JmmNode node, Void unused) {
@@ -139,10 +159,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         String methodName = node.get("name");
 
-        if (methodName.equals("args")) {
-            methodName = "main";
-        }
-
         code.append(methodName);
 
         code.append("(");
@@ -187,6 +203,14 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         }
         code.append(" {\n");
 
+        // Correct order: fields first, then constructor, then methods
+        for (Symbol field : table.getFields()) {
+            String fieldName = field.getName();
+            String fieldType = ollirTypes.toOllirType(field.getType());
+            code.append(".field public ").append(fieldName).append(fieldType).append(";\n");
+        }
+        code.append("\n");
+
         code.append(buildConstructor());
         code.append("\n");
 
@@ -199,9 +223,10 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         }
 
         code.append("}\n");
-
         return code.toString();
     }
+
+
 
     private String buildConstructor() {
 

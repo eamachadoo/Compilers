@@ -114,11 +114,48 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
     private OllirExprResult visitVarRef(JmmNode node, Void unused) {
         String varName = node.get("name");
         Type type = types.getVarRefExprType(node, table);
+
         if (type == null) {
             throw new RuntimeException("Undefined variable: " + varName);
         }
-        return new OllirExprResult(varName + ollirTypes.toOllirType(type));
+
+        String methodName = node.getAncestor("MethodDecl")
+                .map(m -> m.get("name"))
+                .orElse(null);
+
+        boolean isLocal = methodName != null && table.getLocalVariables(methodName).stream()
+                .anyMatch(v -> v.getName().equals(varName));
+
+        boolean isParam = methodName != null && table.getParameters(methodName).stream()
+                .anyMatch(p -> p.getName().equals(varName));
+
+        if (isLocal || isParam) {
+            return new OllirExprResult(varName + ollirTypes.toOllirType(type));
+        }
+
+        boolean isField = table.getFields().stream()
+                .anyMatch(f -> f.getName().equals(varName));
+
+        if (isField) {
+            String ollirType = ollirTypes.toOllirType(type);
+            String temp = ollirTypes.nextTemp() + ollirType;
+            StringBuilder computation = new StringBuilder();
+            computation.append(temp).append(" :=").append(ollirType)
+                    .append(" getfield(this, ").append(varName).append(ollirType).append(")")
+                    .append(ollirType).append(";\n");
+
+            return new OllirExprResult(temp, computation);
+        }
+
+        if (table.getImports().stream().anyMatch(imp -> imp.endsWith("." + varName) || imp.equals(varName))) {
+            return new OllirExprResult(varName);
+        }
+
+        throw new RuntimeException("Unresolved variable: " + varName);
     }
+
+
+
 
     /**
      * Handles new array expressions like 'new int[1]'.
