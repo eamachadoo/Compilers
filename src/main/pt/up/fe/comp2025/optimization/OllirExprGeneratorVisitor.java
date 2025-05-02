@@ -154,9 +154,6 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         throw new RuntimeException("Unresolved variable: " + varName);
     }
 
-
-
-
     /**
      * Handles new array expressions like 'new int[1]'.
      */
@@ -204,11 +201,9 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
      * Handles array length operations like 'array.length'.
      */
     private OllirExprResult visitLength(JmmNode node, Void unused) {
-        // Visit the array expression
         JmmNode arrayExpr = node.getChild(0);
         OllirExprResult arrayResult = visit(arrayExpr);
 
-        // Create a new int type for the result
         Type intType = TypeUtils.newIntType();
         String ollirIntType = ollirTypes.toOllirType(intType);
 

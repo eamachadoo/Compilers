@@ -74,7 +74,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         String lhsVar = node.get("name");
         JmmNode rhsExpr = node.getChild(0);
 
-        // Get method context
         String methodName = node.getAncestor("MethodDecl")
                 .map(m -> m.get("name"))
                 .orElse(null);
@@ -97,13 +96,11 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
                 .anyMatch(p -> p.getName().equals(lhsVar));
 
         if (!isLocal && !isParam) {
-            // It's a field: emit putfield
             code.append("putfield(this, ")
                     .append(lhsVar).append(ollirType).append(", ")
                     .append(rhsResult.getCode()).append(")")
                     .append(ollirType).append(END_STMT);
         } else {
-            // Normal assignment
             code.append(lhsVar).append(ollirType)
                     .append(" :=").append(ollirType)
                     .append(" ").append(rhsResult.getCode())
@@ -203,7 +200,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         }
         code.append(" {\n");
 
-        // Correct order: fields first, then constructor, then methods
         for (Symbol field : table.getFields()) {
             String fieldName = field.getName();
             String fieldType = ollirTypes.toOllirType(field.getType());

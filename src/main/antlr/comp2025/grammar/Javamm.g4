@@ -96,7 +96,7 @@ type
 
 methodDecl locals[boolean isPublic=false, boolean isStatic=false]
     : (PUBLIC {$isPublic=true;})? type name=ID LPAREN (param (COMMA param)*)? RPAREN LBRACE (varDecl)* (stmt)* stmt RBRACE
-    | (PUBLIC {$isPublic=true;})? (STATIC {$isStatic=true;})? type name=ID LPAREN STRING LBRACK RBRACK name=ID RPAREN LBRACE (varDecl)* (stmt)* RBRACE
+    | (PUBLIC {$isPublic=true;})? (STATIC {$isStatic=true;})? type name=ID LPAREN STRING LBRACK RBRACK paramName=ID RPAREN LBRACE (varDecl)* (stmt)* RBRACE
     ;
 
 param
