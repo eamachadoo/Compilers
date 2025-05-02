@@ -38,6 +38,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         addVisit(NEW_ARRAY, this::visitNewArray);
         addVisit("IntType", this::visitIntType);
         addVisit("BooleanLiteral", this::visitBooleanLiteral);
+        addVisit("Length", this::visitLength);
 
 //        setDefaultVisit(this::defaultVisit);
     }
@@ -160,6 +161,30 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         String value = node.get("name").equals("true") ? "1" : "0";
 
         return new OllirExprResult(value + ollirBoolType);
+    }
+
+    /**
+     * Handles array length operations like 'array.length'.
+     */
+    private OllirExprResult visitLength(JmmNode node, Void unused) {
+        // Visit the array expression
+        JmmNode arrayExpr = node.getChild(0);
+        OllirExprResult arrayResult = visit(arrayExpr);
+
+        // Create a new int type for the result
+        Type intType = TypeUtils.newIntType();
+        String ollirIntType = ollirTypes.toOllirType(intType);
+
+        StringBuilder computation = new StringBuilder();
+        computation.append(arrayResult.getComputation());
+
+        String tempVar = ollirTypes.nextTemp() + ollirIntType;
+
+        computation.append(tempVar).append(" :=").append(ollirIntType)
+                .append(" arraylength(").append(arrayResult.getCode()).append(")").append(ollirIntType)
+                .append(END_STMT);
+
+        return new OllirExprResult(tempVar, computation);
     }
 
     /**
