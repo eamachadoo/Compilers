@@ -1,5 +1,6 @@
 package pt.up.fe.comp2025.optimization;
 
+import org.specs.comp.ollir.Descriptor;
 import org.specs.comp.ollir.Method;
 import pt.up.fe.comp.jmm.analysis.JmmSemanticsResult;
 import pt.up.fe.comp.jmm.ollir.JmmOptimization;
@@ -52,7 +53,7 @@ public class JmmOptimizationImpl implements JmmOptimization {
         if (regAllocStr != null) {
             int maxRegisters = Integer.parseInt(regAllocStr);
 
-            System.out.println("[REGALLOC] Starting register allocation");
+            System.out.println("[REGALLOC] Starting register allocation with max " + maxRegisters + " registers");
 
             for (Method method : ollirResult.getOllirClass().getMethods()) {
                 if (method.isConstructMethod()) continue;
@@ -74,6 +75,7 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
         return ollirResult;
     }
+
 
 
 
