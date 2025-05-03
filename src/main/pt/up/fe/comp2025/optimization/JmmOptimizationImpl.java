@@ -27,11 +27,14 @@ public class JmmOptimizationImpl implements JmmOptimization {
     public JmmSemanticsResult optimize(JmmSemanticsResult semanticsResult) {
         var root = semanticsResult.getRootNode();
 
-        // Apply constant folding
-        var foldingVisitor = new ConstantFoldingVisitor();
-        foldingVisitor.visit(root);
+        // First propagate
         var propagationVisitor = new ConstantPropagationVisitor();
         propagationVisitor.visit(root, new HashMap<>());
+
+        // Then fold constants
+        var foldingVisitor = new ConstantFoldingVisitor();
+        foldingVisitor.visit(root);
+
         System.out.println(semanticsResult.getRootNode().toTree());
         return semanticsResult;
     }

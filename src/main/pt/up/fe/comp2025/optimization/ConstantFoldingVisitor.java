@@ -4,13 +4,16 @@ import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp.jmm.ast.JmmNodeImpl;
 import pt.up.fe.comp.jmm.ast.PreorderJmmVisitor;
 
-import static pt.up.fe.comp2025.ast.Kind.*;
+import java.util.List;
 
 public class ConstantFoldingVisitor extends PreorderJmmVisitor<Void, Void> {
 
     @Override
     protected void buildVisitor() {
-        addVisit(BINARY_EXPR, this::visitBinaryExpr);
+        addVisit("BinaryExpr", this::visitBinaryExpr);
+        addVisit("AssignStmt", this::defaultVisit);
+        addVisit("ReturnStmt", this::defaultVisit);
+        addVisit("VarRefExpr", this::defaultVisit);
         setDefaultVisit(this::defaultVisit);
     }
 
@@ -22,61 +25,86 @@ public class ConstantFoldingVisitor extends PreorderJmmVisitor<Void, Void> {
     }
 
     private Void visitBinaryExpr(JmmNode node, Void context) {
-        JmmNode left = node.getChild(0);
-        JmmNode right = node.getChild(1);
-        String op = node.get("op");
+        var op = node.get("op");
+        var lhs = node.getChild(0);
+        var rhs = node.getChild(1);
 
-        if (left.getKind().equals("IntegerLiteral") && right.getKind().equals("IntegerLiteral")) {
-            int lhs = Integer.parseInt(left.get("name"));
-            int rhs = Integer.parseInt(right.get("name"));
+        System.out.printf("[FOLD] Visiting BinaryExpr '%s', children: %s, %s%n", op, lhs.getKind(), rhs.getKind());
 
-            switch (op) {
-                case "+", "-", "*", "/" -> {
-                    int result;
-                    switch (op) {
-                        case "+" -> result = lhs + rhs;
-                        case "-" -> result = lhs - rhs;
-                        case "*" -> result = lhs * rhs;
-                        case "/" -> {
-                            if (rhs == 0) return null; // prevent division by zero
-                            result = lhs / rhs;
-                        }
-                        default -> throw new RuntimeException("Unexpected operator: " + op);
-                    }
+        // Visit children first to allow inner folding
+        visit(lhs, context);
+        visit(rhs, context);
 
-                    JmmNode foldedNode = new JmmNodeImpl(java.util.List.of("IntegerLiteral"));
-                    foldedNode.put("name", String.valueOf(result));
-                    replaceWith(node, foldedNode);
-                    return null;
+        if (isLiteral(lhs) && isLiteral(rhs)) {
+            try {
+                var foldedNode = tryFold(op, lhs, rhs);
+                if (foldedNode != null) {
+                    System.out.printf("[FOLD] Folding %s %s %s => %s%n",
+                            lhs.get("name"), op, rhs.get("name"), foldedNode.get("name"));
+                    node.replace(foldedNode);
                 }
-
-                case "<", "<=", ">", ">=", "==", "!=" -> {
-                    boolean result;
-                    switch (op) {
-                        case "<" -> result = lhs < rhs;
-                        case "<=" -> result = lhs <= rhs;
-                        case ">" -> result = lhs > rhs;
-                        case ">=" -> result = lhs >= rhs;
-                        case "==" -> result = lhs == rhs;
-                        case "!=" -> result = lhs != rhs;
-                        default -> throw new RuntimeException("Unexpected operator: " + op);
-                    }
-
-                    JmmNode foldedNode = new JmmNodeImpl(java.util.List.of("BooleanLiteral"));
-                    foldedNode.put("name", result ? "true" : "false");
-                    replaceWith(node, foldedNode);
-                    return null;
-                }
+            } catch (NumberFormatException e) {
+                System.out.println("[FOLD] Error: could not parse literals for folding.");
             }
+        } else {
+            System.out.printf("[FOLD] Cannot fold: %s %s %s%n",
+                    lhs.getKind(), op, rhs.getKind());
         }
 
         return null;
     }
 
-    private void replaceWith(JmmNode node, JmmNode foldedNode) {
-        while (!node.getChildren().isEmpty()) {
-            node.removeChild(0);
+    private boolean isLiteral(JmmNode node) {
+        return node.getKind().equals("IntegerLiteral") || node.getKind().equals("BooleanLiteral");
+    }
+
+    private int parseLiteral(JmmNode node) {
+        return Integer.parseInt(node.get("name"));
+    }
+
+    private JmmNode tryFold(String op, JmmNode lhs, JmmNode rhs) {
+        if (lhs.getKind().equals("BooleanLiteral") || rhs.getKind().equals("BooleanLiteral")) {
+            boolean leftVal = Boolean.parseBoolean(lhs.get("name"));
+            boolean rightVal = Boolean.parseBoolean(rhs.get("name"));
+
+            return switch (op) {
+                case "&&" -> makeBoolLiteral(leftVal && rightVal);
+                case "||" -> makeBoolLiteral(leftVal || rightVal);
+                case "==" -> makeBoolLiteral(leftVal == rightVal);
+                case "!=" -> makeBoolLiteral(leftVal != rightVal);
+                default -> null;
+            };
         }
-        ((JmmNodeImpl) node).swap(foldedNode);
+
+        int leftVal = parseLiteral(lhs);
+        int rightVal = parseLiteral(rhs);
+
+        return switch (op) {
+            case "+" -> makeIntLiteral(leftVal + rightVal);
+            case "-" -> makeIntLiteral(leftVal - rightVal);
+            case "*" -> makeIntLiteral(leftVal * rightVal);
+            case "/" -> makeIntLiteral(rightVal != 0 ? leftVal / rightVal : leftVal); // avoid division by 0
+            case "<" -> makeBoolLiteral(leftVal < rightVal);
+            case ">" -> makeBoolLiteral(leftVal > rightVal);
+            case "==" -> makeBoolLiteral(leftVal == rightVal);
+            case "!=" -> makeBoolLiteral(leftVal != rightVal);
+            default -> null;
+        };
+    }
+
+    public JmmNode tryFoldPublic(String op, JmmNode lhs, JmmNode rhs) {
+        return tryFold(op, lhs, rhs);
+    }
+
+    private JmmNode makeIntLiteral(int value) {
+        var node = new JmmNodeImpl(List.of("IntegerLiteral"));
+        node.put("name", String.valueOf(value));
+        return node;
+    }
+
+    private JmmNode makeBoolLiteral(boolean value) {
+        var node = new JmmNodeImpl(List.of("BooleanLiteral"));
+        node.put("name", Boolean.toString(value));
+        return node;
     }
 }
