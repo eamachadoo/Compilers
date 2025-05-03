@@ -371,16 +371,16 @@ public class OllirTest {
     }
 
     @Test
-    public void shortCircuitAnd() {
-        var result = getOllirResult("extra/ShortCircuit.jmm");
+    public void localShadowsField() {
+        var result = getOllirResult("extra/ShadowVar.jmm");
 
         var method = CpUtils.getMethod(result, "main");
 
-        var conds = CpUtils.getInstructions(CondBranchInstruction.class, method);
-        assertTrue("Expected at least one conditional branch for short-circuiting", conds.size() >= 1);
+        var putFields = CpUtils.getInstructions(PutFieldInstruction.class, method);
+        assertTrue("No putfield should occur for shadowed variable", putFields.isEmpty());
 
-        var returns = CpUtils.getInstructions(ReturnInstruction.class, method);
-        assertEquals("Should have one return", 1, returns.size());
+        var getFields = CpUtils.getInstructions(GetFieldInstruction.class, method);
+        assertTrue("No getfield should occur for shadowed variable", getFields.isEmpty());
     }
 
 
