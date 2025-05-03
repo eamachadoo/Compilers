@@ -370,6 +370,18 @@ public class OllirTest {
         assertEquals("Return type should be boolean", BuiltinKind.BOOLEAN, CpUtils.toBuiltinKind(returnType));
     }
 
+    @Test
+    public void shortCircuitAnd() {
+        var result = getOllirResult("extra/ShortCircuit.jmm");
+
+        var method = CpUtils.getMethod(result, "main");
+
+        var conds = CpUtils.getInstructions(CondBranchInstruction.class, method);
+        assertTrue("Expected at least one conditional branch for short-circuiting", conds.size() >= 1);
+
+        var returns = CpUtils.getInstructions(ReturnInstruction.class, method);
+        assertEquals("Should have one return", 1, returns.size());
+    }
 
 
 }

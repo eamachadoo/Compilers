@@ -1,0 +1,5 @@
+class ShortCircuit extends Object {
+    public boolean main() {
+        return true && false;
+    }
+}
