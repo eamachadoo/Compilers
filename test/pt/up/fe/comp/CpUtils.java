@@ -826,14 +826,12 @@ public class CpUtils {
     public static OllirResult getOllirResult(String jmmCode, Map<String, String> config, boolean checkAnalysisReports) {
         var semanticsResult = analyse(jmmCode, config);
 
-        // Check semantic analysis
         if (checkAnalysisReports) {
             noErrors(semanticsResult.getReports());
         }
 
         JmmOptimization optimization = getJmmOptimization();
 
-        // Only apply optimization if requested
         boolean doOptimize = Boolean.parseBoolean(config.getOrDefault("optimize", "false"));
         if (doOptimize) {
             semanticsResult = optimization.optimize(semanticsResult);

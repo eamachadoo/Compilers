@@ -39,14 +39,12 @@ public class LiveAnalysis {
                 Set<String> inOld = new HashSet<>(in.get(inst));
                 Set<String> outOld = new HashSet<>(out.get(inst));
 
-                // out[n] = U in[s] for all successors s of n
                 Set<String> newOut = new HashSet<>();
                 for (Instruction succ : getSuccessors(i)) {
                     newOut.addAll(in.get(succ));
                 }
                 out.put(inst, newOut);
 
-                // in[n] = use[n] U (out[n] - def[n])
                 Set<String> newIn = new HashSet<>(use.get(inst));
                 Set<String> outMinusDef = new HashSet<>(out.get(inst));
                 outMinusDef.removeAll(def.get(inst));

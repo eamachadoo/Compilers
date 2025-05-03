@@ -11,7 +11,6 @@ public class GraphColoring {
         Map<String, Set<String>> graph = ig.getGraph();
         Map<String, Integer> coloring = new HashMap<>();
 
-        // Sort variables by degree (number of interferences) in descending order
         List<String> vars = new ArrayList<>(graph.keySet());
         vars.sort((a, b) -> graph.get(b).size() - graph.get(a).size());
 
@@ -19,7 +18,6 @@ public class GraphColoring {
         System.out.println("  Interference Graph: " + graph);
         System.out.println("  Max registers: " + maxRegisters);
 
-        // First pass: assign registers greedily
         for (String var : vars) {
             System.out.println("  [COLORING] Assigning color to var: " + var);
             Set<Integer> neighborColors = new HashSet<>();
@@ -29,7 +27,6 @@ public class GraphColoring {
                 }
             }
 
-            // Find first available register
             boolean assigned = false;
             for (int reg = 0; reg < maxRegisters; reg++) {
                 if (!neighborColors.contains(reg)) {
@@ -41,12 +38,10 @@ public class GraphColoring {
             }
 
             if (!assigned) {
-                // Could not assign register without conflict
                 throw new RuntimeException("[REGALLOC] Unable to assign register for variable '" + var + "' with " + maxRegisters + " registers.");
             }
         }
 
-        // Apply coloring to the method's varTable
         for (Map.Entry<String, Integer> entry : coloring.entrySet()) {
             String varName = entry.getKey();
             int reg = entry.getValue();

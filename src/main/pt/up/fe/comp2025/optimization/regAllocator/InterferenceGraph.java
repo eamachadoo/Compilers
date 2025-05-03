@@ -19,20 +19,18 @@ public class InterferenceGraph {
             Set<String> def = LiveAnalysis.computeDef(inst);
             Set<String> out = liveness.getOut(inst);
 
-            System.out.println("  [INTERFERENCE] Inst: " + inst);
-            System.out.println("    DEF: " + def + ", OUT: " + out);
+            Set<String> outMinusDef = new HashSet<>(out);
+            outMinusDef.removeAll(def);
 
             for (String d : def) {
                 ig.addNode(d);
-                for (String o : out) {
-                    if (!d.equals(o)) {
-                        ig.addNode(o);
-                        ig.addEdge(d, o);
-                        System.out.println("    EDGE: " + d + " -- " + o);
-                    }
+                for (String o : outMinusDef) {
+                    ig.addNode(o);
+                    ig.addEdge(d, o);
                 }
             }
         }
+
 
         return ig;
     }

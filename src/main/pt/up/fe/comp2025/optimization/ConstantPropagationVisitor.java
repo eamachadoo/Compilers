@@ -80,12 +80,10 @@ public class ConstantPropagationVisitor extends PreorderJmmVisitor<Map<String, S
             consts.put(name, rhs.get("name"));
             System.out.printf("[PROP] Assigned constant '%s' = %s%n", name, rhs.get("name"));
         } else if (rhs.getKind().equals("BinaryExpr")) {
-            // Check if both children were replaced with literals
             JmmNode lhs = rhs.getChild(0);
             JmmNode rhsChild = rhs.getChild(1);
             if ((lhs.getKind().equals("IntegerLiteral") || lhs.getKind().equals("BooleanLiteral")) &&
                     (rhsChild.getKind().equals("IntegerLiteral") || rhsChild.getKind().equals("BooleanLiteral"))) {
-                // Try folding it manually
                 var op = rhs.get("op");
                 var folded = new ConstantFoldingVisitor().tryFoldPublic(op, lhs, rhsChild);
                 if (folded != null) {
@@ -128,20 +126,16 @@ public class ConstantPropagationVisitor extends PreorderJmmVisitor<Map<String, S
     private Boolean visitWhileStmt(JmmNode node, Map<String, String> consts) {
         System.out.println("[DEBUG] Entering WhileStmt with consts: " + consts);
 
-        // Save current constants
         Map<String, String> beforeLoop = new HashMap<>(consts);
         Map<String, String> loopConsts = new HashMap<>(consts);
 
-        // Visit condition and body with a copy
         visit(node.getChild(0), loopConsts);
         visit(node.getChild(1), loopConsts);
 
-        // Detect all keys that were added or changed
         Set<String> affected = loopConsts.keySet().stream()
                 .filter(k -> !Objects.equals(loopConsts.get(k), beforeLoop.get(k)))
                 .collect(Collectors.toSet());
 
-        // Also check for any new keys introduced in the loop
         loopConsts.keySet().stream()
                 .filter(k -> !beforeLoop.containsKey(k))
                 .forEach(affected::add);
