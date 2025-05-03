@@ -76,7 +76,4 @@ public class JmmOptimizationImpl implements JmmOptimization {
         return ollirResult;
     }
 
-
-
-
 }

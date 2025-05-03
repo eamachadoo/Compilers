@@ -504,7 +504,7 @@ public class CpUtils {
     /**
      * Verifies if the given code matches (contains) the given regex
      *
-     * @param code
+     * @param result
      * @param regex
      */
     public static void matches(JasminResult result, String regex) {
