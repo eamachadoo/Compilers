@@ -62,6 +62,9 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         if (op.equals("&&")) {
             return visitLogicalAnd(node, unused);
         }
+        if (node.getKind().equals("IntegerLiteral") || node.getKind().equals("BooleanLiteral")) {
+            return visit(node);
+        }
 
         var lhs = visit(node.getChild(0));
         var rhs = visit(node.getChild(1));

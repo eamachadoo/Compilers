@@ -24,9 +24,12 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
     @Override
     public JmmSemanticsResult optimize(JmmSemanticsResult semanticsResult) {
+        var root = semanticsResult.getRootNode();
 
-        //TODO: Do your AST-based optimizations here
-
+        // Apply constant folding
+        var foldingVisitor = new ConstantFoldingVisitor();
+        foldingVisitor.visit(root);
+        System.out.println(semanticsResult.getRootNode().toTree());
         return semanticsResult;
     }
 

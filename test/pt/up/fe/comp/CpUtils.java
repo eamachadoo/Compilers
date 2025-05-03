@@ -823,15 +823,20 @@ public class CpUtils {
 
         JmmOptimization optimization = getJmmOptimization();
 
-        // Always run all stages, each method has access to the config
-        // to decide if optimizations should be enabled or not
-        semanticsResult = optimization.optimize(semanticsResult);
+        // Only apply optimization if requested
+        boolean doOptimize = Boolean.parseBoolean(config.getOrDefault("optimize", "false"));
+        if (doOptimize) {
+            semanticsResult = optimization.optimize(semanticsResult);
+        }
 
         var ollirResult = optimization.toOllir(semanticsResult);
 
-        ollirResult = optimization.optimize(ollirResult);
+        if (doOptimize) {
+            ollirResult = optimization.optimize(ollirResult);
+        }
 
         return ollirResult;
     }
+
 
 }
