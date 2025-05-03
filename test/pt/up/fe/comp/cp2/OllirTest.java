@@ -341,5 +341,22 @@ public class OllirTest {
                 .filter(element -> element instanceof ArrayOperand).count();
         CpUtils.assertEquals("Number of array reads", 6, numArrayReads, result);
     }
+    @Test
+    public void expressionChaining() {
+        var result = getOllirResult("extra/ExprAssign.jmm");
+
+        var method = CpUtils.getMethod(result, "main");
+
+        var assigns = CpUtils.assertInstExists(AssignInstruction.class, method, result);
+        assertTrue("Expected at least one assignment", !assigns.isEmpty());
+
+        var binaryOps = assigns.stream()
+                .map(AssignInstruction::getRhs)
+                .filter(rhs -> rhs instanceof BinaryOpInstruction)
+                .count();
+
+        assertTrue("Expected chained binary operations in assignment", binaryOps >= 1);
+    }
+
 
 }
