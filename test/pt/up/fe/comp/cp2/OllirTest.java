@@ -358,5 +358,18 @@ public class OllirTest {
         assertTrue("Expected chained binary operations in assignment", binaryOps >= 1);
     }
 
+    @Test
+    public void returnBooleanLiteral() {
+        var result = getOllirResult("extra/ReturnBool.jmm");
+
+        var method = CpUtils.getMethod(result, "main");
+
+        var retInst = CpUtils.assertInstExists(ReturnInstruction.class, method, result).get(0);
+
+        var returnType = method.getReturnType();
+        assertEquals("Return type should be boolean", BuiltinKind.BOOLEAN, CpUtils.toBuiltinKind(returnType));
+    }
+
+
 
 }
