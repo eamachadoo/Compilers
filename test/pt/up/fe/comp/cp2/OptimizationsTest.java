@@ -156,7 +156,6 @@ public class OptimizationsTest {
         var original = getOllirResult(filename);
         var optimized = getOllirResultOpt(filename);
 
-
         CpUtils.assertTrue("Expected code to change with -o flag\n\nOriginal code:\n" + original.getOllirCode(),
                 !original.getOllirCode().equals(optimized.getOllirCode()), optimized);
 
