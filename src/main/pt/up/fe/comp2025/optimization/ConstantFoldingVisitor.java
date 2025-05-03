@@ -4,7 +4,7 @@ import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp.jmm.ast.JmmNodeImpl;
 import pt.up.fe.comp.jmm.ast.PreorderJmmVisitor;
 
-import static pt.up.fe.comp2025.ast.Kind.BINARY_EXPR;
+import static pt.up.fe.comp2025.ast.Kind.*;
 
 public class ConstantFoldingVisitor extends PreorderJmmVisitor<Void, Void> {
 

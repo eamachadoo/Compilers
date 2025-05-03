@@ -5,6 +5,7 @@ import pt.up.fe.comp.jmm.ollir.JmmOptimization;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
 
 import java.util.Collections;
+import java.util.HashMap;
 
 public class JmmOptimizationImpl implements JmmOptimization {
 
@@ -29,6 +30,8 @@ public class JmmOptimizationImpl implements JmmOptimization {
         // Apply constant folding
         var foldingVisitor = new ConstantFoldingVisitor();
         foldingVisitor.visit(root);
+        var propagationVisitor = new ConstantPropagationVisitor();
+        propagationVisitor.visit(root, new HashMap<>());
         System.out.println(semanticsResult.getRootNode().toTree());
         return semanticsResult;
     }
