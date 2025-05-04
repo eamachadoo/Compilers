@@ -47,34 +47,25 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
     @Override
     public OllirResult optimize(OllirResult ollirResult) {
-        System.out.println("[DEBUG] optimize(OllirResult) called");
-
         Map<String, String> config = ollirResult.getConfig();
         String regAllocStr = config.get("register");
         System.out.println("[DEBUG] Register config: " + regAllocStr);
 
-
         if (regAllocStr != null) {
             int maxRegisters = Integer.parseInt(regAllocStr);
 
-            System.out.println("[REGALLOC] Starting register allocation with max " + maxRegisters + " registers");
 
             for (Method method : ollirResult.getOllirClass().getMethods()) {
                 if (method.isConstructMethod()) continue;
 
-                System.out.println("[REGALLOC] Processing method: " + method.getMethodName());
 
                 LiveAnalysis liveness = new LiveAnalysis(method);
-                System.out.println("[REGALLOC] Liveness Analysis complete for method: " + method.getMethodName());
 
                 InterferenceGraph ig = InterferenceGraph.build(method, liveness);
-                System.out.println("[REGALLOC] Interference Graph:\n" + ig);
 
                 GraphColoring.applyColoring(method, ig, maxRegisters);
-                System.out.println("[REGALLOC] Coloring applied for method: " + method.getMethodName());
             }
 
-            System.out.println("[REGALLOC] Finished register allocation");
         }
 
         return ollirResult;

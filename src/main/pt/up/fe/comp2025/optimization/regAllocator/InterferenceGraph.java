@@ -13,13 +13,11 @@ public class InterferenceGraph {
 
     public static InterferenceGraph build(Method method, LiveAnalysis liveness) {
         InterferenceGraph ig = new InterferenceGraph();
-        System.out.println("[INTERFERENCE] Building graph...");
 
         for (Instruction inst : method.getInstructions()) {
             Set<String> def = LiveAnalysis.computeDef(inst);
             Set<String> out = liveness.getOut(inst);
 
-            // Key fix: Use full out set to ensure all potential interferences are recorded
             for (String d : def) {
                 ig.addNode(d);
                 for (String o : out) {

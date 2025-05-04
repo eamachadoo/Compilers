@@ -39,8 +39,6 @@ public class ConstantFoldingVisitor extends PreorderJmmVisitor<Void, Void> {
             try {
                 var foldedNode = tryFold(op, lhs, rhs);
                 if (foldedNode != null) {
-                    System.out.printf("[FOLD] Folding %s %s %s => %s%n",
-                            lhs.get("name"), op, rhs.get("name"), foldedNode.get("name"));
                     node.replace(foldedNode);
                 }
             } catch (NumberFormatException e) {

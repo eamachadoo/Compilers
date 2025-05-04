@@ -60,8 +60,6 @@ public class ConstantPropagationVisitor extends PreorderJmmVisitor<Map<String, S
 
                     node.setChild(literal, i);
                     changed = true;
-
-                    System.out.printf("[PROP] Replaced VarRef '%s' with literal %s in BinaryExpr%n", varName, value);
                 }
             }
 
@@ -78,7 +76,6 @@ public class ConstantPropagationVisitor extends PreorderJmmVisitor<Map<String, S
 
         if (rhs.getKind().equals("IntegerLiteral") || rhs.getKind().equals("BooleanLiteral")) {
             consts.put(name, rhs.get("name"));
-            System.out.printf("[PROP] Assigned constant '%s' = %s%n", name, rhs.get("name"));
         } else if (rhs.getKind().equals("BinaryExpr")) {
             JmmNode lhs = rhs.getChild(0);
             JmmNode rhsChild = rhs.getChild(1);
@@ -90,18 +87,14 @@ public class ConstantPropagationVisitor extends PreorderJmmVisitor<Map<String, S
                     consts.put(name, folded.get("name"));
                     node.setChild(folded, 0); // Replace RHS with folded node
                     changed = true;
-                    System.out.printf("[PROP] Folded assignment '%s' = %s%n", name, folded.get("name"));
                 } else {
                     consts.remove(name);
-                    System.out.printf("[PROP] Cleared '%s' from constants%n", name);
                 }
             } else {
                 consts.remove(name);
-                System.out.printf("[PROP] Cleared '%s' from constants%n", name);
             }
         } else {
             consts.remove(name);
-            System.out.printf("[PROP] Cleared '%s' from constants%n", name);
         }
 
         return false;
@@ -124,8 +117,6 @@ public class ConstantPropagationVisitor extends PreorderJmmVisitor<Map<String, S
     }
 
     private Boolean visitWhileStmt(JmmNode node, Map<String, String> consts) {
-        System.out.println("[DEBUG] Entering WhileStmt with consts: " + consts);
-
         Map<String, String> beforeLoop = new HashMap<>(consts);
         Map<String, String> loopConsts = new HashMap<>(consts);
 
@@ -142,10 +133,8 @@ public class ConstantPropagationVisitor extends PreorderJmmVisitor<Map<String, S
 
         for (String var : affected) {
             consts.remove(var);
-            System.out.printf("[PROP] Cleared '%s' from constants due to modification in loop%n", var);
         }
 
-        System.out.println("[DEBUG] Leaving WhileStmt with consts: " + consts);
         return false;
     }
 

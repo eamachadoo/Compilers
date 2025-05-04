@@ -131,8 +131,6 @@ public class LiveAnalysis {
         return vars;
     }
 
-
-
     public Map<Instruction, Set<String>> getIn() {
         return in;
     }
