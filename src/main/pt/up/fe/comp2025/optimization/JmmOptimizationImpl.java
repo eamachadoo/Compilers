@@ -3,6 +3,7 @@ package pt.up.fe.comp2025.optimization;
 import pt.up.fe.comp.jmm.analysis.JmmSemanticsResult;
 import pt.up.fe.comp.jmm.ollir.JmmOptimization;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
+import pt.up.fe.comp2025.ConfigOptions;
 
 import java.util.Collections;
 
@@ -10,33 +11,38 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
     @Override
     public OllirResult toOllir(JmmSemanticsResult semanticsResult) {
-
-        // Create visitor that will generate the OLLIR code
         var visitor = new OllirGeneratorVisitor(semanticsResult.getSymbolTable());
-
-        // Visit the AST and obtain OLLIR code
         var ollirCode = visitor.visit(semanticsResult.getRootNode());
-
-        //System.out.println("\nOLLIR:\n\n" + ollirCode);
 
         return new OllirResult(semanticsResult, ollirCode, Collections.emptyList());
     }
 
     @Override
     public JmmSemanticsResult optimize(JmmSemanticsResult semanticsResult) {
+        var config = semanticsResult.getConfig();
 
-        //TODO: Do your AST-based optimizations here
+        if (ConfigOptions.getOptimize(config)) {
+            var constantPropVisitor = new ConstantPropagationVisitor();
+            constantPropVisitor.apply(semanticsResult.getRootNode());
+
+            var constantFoldVisitor = new ConstantFoldingVisitor();
+            constantFoldVisitor.visit(semanticsResult.getRootNode());
+        }
 
         return semanticsResult;
     }
 
+
     @Override
     public OllirResult optimize(OllirResult ollirResult) {
+        var config = ollirResult.getConfig();
+        int registerLimit = ConfigOptions.getRegisterAllocation(config);
 
-        //TODO: Do your OLLIR-based optimizations here
+        if (registerLimit > 0) {
+            var registerAllocator = new RegisterAllocator(registerLimit);
+            ollirResult = registerAllocator.optimize(ollirResult);
+        }
 
         return ollirResult;
     }
-
-
 }

@@ -40,6 +40,7 @@ public class OptimizationsTest {
     static OllirResult getOllirResultRegalloc(String filename, int maxRegs) {
         Map<String, String> config = new HashMap<>();
         config.put(ConfigOptions.getRegister(), Integer.toString(maxRegs));
+        config.put(ConfigOptions.getOptimize(), "true");
 
 
         return CpUtils.getOllirResult(SpecsIo.getResource(BASE_PATH + filename), config, true);

@@ -1,0 +1,9 @@
+class ShadowVar extends Object {
+    int a;
+
+    public int main() {
+        int a;
+        a = 10;
+        return a;
+    }
+}

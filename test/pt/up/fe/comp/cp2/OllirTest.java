@@ -341,5 +341,47 @@ public class OllirTest {
                 .filter(element -> element instanceof ArrayOperand).count();
         CpUtils.assertEquals("Number of array reads", 6, numArrayReads, result);
     }
+    @Test
+    public void expressionChaining() {
+        var result = getOllirResult("extra/ExprAssign.jmm");
+
+        var method = CpUtils.getMethod(result, "main");
+
+        var assigns = CpUtils.assertInstExists(AssignInstruction.class, method, result);
+        assertTrue("Expected at least one assignment", !assigns.isEmpty());
+
+        var binaryOps = assigns.stream()
+                .map(AssignInstruction::getRhs)
+                .filter(rhs -> rhs instanceof BinaryOpInstruction)
+                .count();
+
+        assertTrue("Expected chained binary operations in assignment", binaryOps >= 1);
+    }
+
+    @Test
+    public void returnBooleanLiteral() {
+        var result = getOllirResult("extra/ReturnBool.jmm");
+
+        var method = CpUtils.getMethod(result, "main");
+
+        var retInst = CpUtils.assertInstExists(ReturnInstruction.class, method, result).get(0);
+
+        var returnType = method.getReturnType();
+        assertEquals("Return type should be boolean", BuiltinKind.BOOLEAN, CpUtils.toBuiltinKind(returnType));
+    }
+
+    @Test
+    public void localShadowsField() {
+        var result = getOllirResult("extra/ShadowVar.jmm");
+
+        var method = CpUtils.getMethod(result, "main");
+
+        var putFields = CpUtils.getInstructions(PutFieldInstruction.class, method);
+        assertTrue("No putfield should occur for shadowed variable", putFields.isEmpty());
+
+        var getFields = CpUtils.getInstructions(GetFieldInstruction.class, method);
+        assertTrue("No getfield should occur for shadowed variable", getFields.isEmpty());
+    }
+
 
 }

@@ -27,11 +27,8 @@ public class ArrayAccessOnInt extends AnalysisVisitor {
         var indexExpr = arrayAccess.getChild(1);
 
         Type baseType;
-        if (baseExpr.getKind().equals("VarRefExpr")) {
-            baseType = TypeUtils.getVarRefExprType(baseExpr, table);
-        } else {
-            baseType = TypeUtils.convertType(baseExpr);
-        }
+        // Always use getExprType for all expressions to handle complex expressions properly
+        baseType = new TypeUtils(table).getExprType(baseExpr);
 
         if (!baseType.isArray()) {
             var message = String.format("Array access on non-array type '%s'.", baseType.getName());
@@ -44,7 +41,10 @@ public class ArrayAccessOnInt extends AnalysisVisitor {
             );
         }
 
-        var indexType = TypeUtils.convertType(indexExpr);
+        Type indexType;
+        // Always use getExprType for all expressions to handle complex expressions properly
+        indexType = new TypeUtils(table).getExprType(indexExpr);
+
         if (!indexType.getName().equals("int") || indexType.isArray()) {
             var message = String.format("Array index must be of type 'int', but found '%s'.", indexType.getName());
             addReport(Report.newError(

@@ -253,4 +253,54 @@ public class GrammarTest {
         TestUtils.parseVerbose("[10, 20, 30]", EXPRESSION);
     }
 
+    @Test
+    public void testVarDeclWithDollarID() {
+        TestUtils.parseVerbose("int $var;", VAR_DECL); // ID com $
+    }
+
+    @Test
+    public void testVarDeclWithUnderscoreID() {
+        TestUtils.parseVerbose("int _var;", VAR_DECL); // ID com _
+    }
+
+    @Test
+    public void testVarargsWithSpaces() {
+        TestUtils.parseVerbose("int ... args;", VAR_DECL); // Varargs com espaços
+    }
+
+    @Test
+    public void testLengthAsVarName() {
+        TestUtils.parseVerbose("int length;", VAR_DECL); // "length" como variável
+    }
+
+    @Test
+    public void testLengthAsFieldName() {
+        TestUtils.parseVerbose("class Foo { int length; }"); // "length" como campo
+    }
+
+    @Test(expected = Exception.class)
+    public void testInvalidIDStartingWithNumber() {
+        TestUtils.parseVerbose("int 1var;", VAR_DECL); // ID inválido (começa com número)
+    }
+
+    @Test
+    public void testArrayTypeWithVarargs() {
+        TestUtils.parseVerbose("int[] ... arr;", VAR_DECL); // Varargs de array
+    }
+
+    @Test
+    public void testComplexExpressionWithLength() {
+        TestUtils.parseVerbose("a.length + b[0].length", EXPRESSION); // Uso de .length
+    }
+
+    @Test
+    public void testVarDeclWithCustomType() {
+        TestUtils.parseVerbose("MyClass $customVar;", VAR_DECL); // ID com $ e tipo customizado
+    }
+    /*
+    @Test
+    public void testMethodWithVarargsAndSpaces() {
+        TestUtils.parseVerbose("void method(int ... args) {}", INSTANCE_METHOD); // Varargs com espaços em método
+    }
+    */
 }

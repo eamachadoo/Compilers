@@ -65,6 +65,13 @@ public class TypeUtils {
                 var baseTypeNode = typeNode.getChild(0);
                 var baseType = convertType(baseTypeNode);
                 return new Type(baseType.getName(), true);
+            case "BinaryExpr":
+                String operator = typeNode.get("op");
+                return switch (operator) {
+                    case "+", "-", "*", "/" -> newIntType();
+                    case "==", "!=", "<", "<=", ">", ">=", "&&", "||" -> newBooleanType();
+                    default -> throw new IllegalStateException("Unexpected operator: " + operator);
+                };
             default:
                 String typeName = typeNode.get("name");
                 return new Type(typeName, false);
@@ -95,9 +102,11 @@ public class TypeUtils {
                 }
                 yield new Type(baseType.getName(), false);
             }
+            case "Length" -> newIntType();  // rever por causa de length como send um nome de var
             default -> throw new RuntimeException("Unsupported expression kind: " + kind);
         };
     }
+
 
     /**
      * Gets the type of binary expression.
@@ -140,6 +149,21 @@ public class TypeUtils {
         for (var param : params) {
             if (param.getName().equals(varName)) {
                 return param.getType();
+            }
+        }
+
+        // Check imports
+        for (String importName : table.getImports()) {
+            // Check if the import name matches the variable name exactly
+            if (importName.equals(varName)) {
+                // Return a type for the imported class
+                return new Type(varName, false);
+            }
+
+            // Check if the variable is part of an imported package (e.g., io.println)
+            String[] parts = importName.split("\\.");
+            if (parts.length > 0 && parts[parts.length - 1].equals(varName)) {
+                return new Type(varName, false);
             }
         }
 
