@@ -1,0 +1,5 @@
+class ReturnBool extends Object {
+    public boolean main() {
+        return true;
+    }
+}
