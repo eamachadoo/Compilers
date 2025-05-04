@@ -19,21 +19,19 @@ public class InterferenceGraph {
             Set<String> def = LiveAnalysis.computeDef(inst);
             Set<String> out = liveness.getOut(inst);
 
-            Set<String> outMinusDef = new HashSet<>(out);
-            outMinusDef.removeAll(def);
-
+            // Key fix: Use full out set to ensure all potential interferences are recorded
             for (String d : def) {
                 ig.addNode(d);
-                for (String o : outMinusDef) {
+                for (String o : out) {
                     ig.addNode(o);
                     ig.addEdge(d, o);
                 }
             }
         }
 
-
         return ig;
     }
+
 
     public void addNode(String var) {
         graph.putIfAbsent(var, new HashSet<>());

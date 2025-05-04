@@ -833,6 +833,7 @@ public class CpUtils {
         JmmOptimization optimization = getJmmOptimization();
 
         boolean doOptimize = Boolean.parseBoolean(config.getOrDefault("optimize", "false"));
+
         if (doOptimize) {
             semanticsResult = optimization.optimize(semanticsResult);
         }

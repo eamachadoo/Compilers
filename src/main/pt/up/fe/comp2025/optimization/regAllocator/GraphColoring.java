@@ -2,6 +2,7 @@ package pt.up.fe.comp2025.optimization.regAllocator;
 
 import org.specs.comp.ollir.Method;
 import org.specs.comp.ollir.Descriptor;
+import org.specs.comp.ollir.Operand;
 
 import java.util.*;
 
@@ -11,14 +12,31 @@ public class GraphColoring {
         Map<String, Set<String>> graph = ig.getGraph();
         Map<String, Integer> coloring = new HashMap<>();
 
-        List<String> vars = new ArrayList<>(graph.keySet());
-        vars.sort((a, b) -> graph.get(b).size() - graph.get(a).size());
+        // Extract list of parameters
+        Set<String> params = new HashSet<>();
+        method.getParams().forEach(param -> {
+            if (param instanceof Operand operand) {
+                params.add(operand.getName());
+            }
+        });
+
 
         System.out.println("[COLORING] Starting graph coloring...");
         System.out.println("  Interference Graph: " + graph);
         System.out.println("  Max registers: " + maxRegisters);
 
+        List<String> vars = new ArrayList<>(graph.keySet());
+        vars.sort((a, b) -> graph.get(b).size() - graph.get(a).size());
+
+        System.out.println("[DEBUG] Vars in graph before coloring: " + vars);
+
         for (String var : vars) {
+            // Skip 'this' and method parameters — they already have register assignments
+            if (var.equals("this") || params.contains(var)) {
+                System.out.println("  [SKIP] Skipping var: " + var);
+                continue;
+            }
+
             System.out.println("  [COLORING] Assigning color to var: " + var);
             Set<Integer> neighborColors = new HashSet<>();
             for (String neighbor : graph.get(var)) {
@@ -42,6 +60,7 @@ public class GraphColoring {
             }
         }
 
+        // Apply coloring to descriptors (only variables that were colored)
         for (Map.Entry<String, Integer> entry : coloring.entrySet()) {
             String varName = entry.getKey();
             int reg = entry.getValue();

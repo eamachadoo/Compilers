@@ -47,8 +47,12 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
     @Override
     public OllirResult optimize(OllirResult ollirResult) {
+        System.out.println("[DEBUG] optimize(OllirResult) called");
+
         Map<String, String> config = ollirResult.getConfig();
         String regAllocStr = config.get("register");
+        System.out.println("[DEBUG] Register config: " + regAllocStr);
+
 
         if (regAllocStr != null) {
             int maxRegisters = Integer.parseInt(regAllocStr);
