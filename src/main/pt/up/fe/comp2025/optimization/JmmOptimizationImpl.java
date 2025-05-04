@@ -44,8 +44,14 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
     @Override
     public OllirResult optimize(OllirResult ollirResult) {
+        var config = ollirResult.getConfig();
+        int registerLimit = ConfigOptions.getRegisterAllocation(config);
 
-        //TODO: Do your OLLIR-based optimizations here
+        if (registerLimit > 0) {
+            // Apply register allocation optimization
+            var registerAllocator = new RegisterAllocator(registerLimit);
+            ollirResult = registerAllocator.optimize(ollirResult);
+        }
 
         return ollirResult;
     }
