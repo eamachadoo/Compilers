@@ -31,7 +31,6 @@ public class ConstantFoldingVisitor extends PreorderJmmVisitor<Void, Void> {
 
         System.out.printf("[FOLD] Visiting BinaryExpr '%s', children: %s, %s%n", op, lhs.getKind(), rhs.getKind());
 
-        // Visit children first to allow inner folding
         visit(lhs, context);
         visit(rhs, context);
 
@@ -41,11 +40,10 @@ public class ConstantFoldingVisitor extends PreorderJmmVisitor<Void, Void> {
                 if (foldedNode != null) {
                     node.replace(foldedNode);
                 }
-            } catch (NumberFormatException e) {
-                System.out.println("[FOLD] Error: could not parse literals for folding.");
+            } catch (NumberFormatException ignored) {
             }
         } else {
-            System.out.printf("[FOLD] Cannot fold: %s %s %s%n",
+            System.out.printf("Cannot fold: %s %s %s%n",
                     lhs.getKind(), op, rhs.getKind());
         }
 

@@ -35,8 +35,6 @@ public class OptUtils {
     }
 
     public String nextTemp(String prefix) {
-
-        // Subtract 1 because the base is 1
         var nextTempNum = temporaries.add(prefix) - 1;
 
         return prefix + nextTempNum;
@@ -53,14 +51,12 @@ public class OptUtils {
     public String toOllirType(JmmNode typeNode) {
         TYPE.checkOrThrow(typeNode);
 
-        // Handle ArrayType/VarargsType by checking their children
         if (typeNode.getKind().equals("ArrayType") || typeNode.getKind().equals("VarargsType")) {
             JmmNode baseTypeNode = typeNode.getChild(0);
             String baseTypeOllir = toOllirType(baseTypeNode);
             return ".array" + baseTypeOllir;
         }
 
-        // Default case: get type name from node
         String typeName = typeNode.get("name");
         boolean isArray = typeNode.getKind().equals("ArrayType");
         boolean isVarargs = typeNode.getKind().equals("VarargsType");

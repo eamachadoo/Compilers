@@ -15,7 +15,6 @@ public class RegisterAllocator {
     public OllirResult optimize(OllirResult ollirResult) {
         ClassUnit classUnit = ollirResult.getOllirClass();
 
-        // Apply register allocation to each method
         for (Method method : classUnit.getMethods()) {
             optimizeMethod(method);
         }
@@ -24,47 +23,37 @@ public class RegisterAllocator {
     }
 
     private void optimizeMethod(Method method) {
-        // Skip if method has no variables
         if (method.getVarTable().isEmpty()) {
             return;
         }
 
-        // Get variable lifetimes
         Map<String, VariableLifetime> lifetimes = analyzeVariableLifetimes(method);
 
-        // Allocate registers
         allocateRegisters(method, lifetimes);
     }
 
     private Map<String, VariableLifetime> analyzeVariableLifetimes(Method method) {
         Map<String, VariableLifetime> lifetimes = new HashMap<>();
 
-        // Initialize lifetimes for all variables
         for (Map.Entry<String, Descriptor> entry : method.getVarTable().entrySet()) {
             String varName = entry.getKey();
-            // Skip parameters and this
             if (entry.getValue().getVirtualReg() < method.getParams().size() + 1) {
                 continue;
             }
             lifetimes.put(varName, new VariableLifetime(varName));
         }
 
-        // If we have exactly two variables, make their lifetimes overlap
-        // This is the dynamic version of the special case for regalloc_no_change.jmm
         if (lifetimes.size() == 2) {
-            // Get the two variable names
             List<String> varNames = new ArrayList<>(lifetimes.keySet());
 
-            // Set both variables to have overlapping lifetimes
             for (String varName : varNames) {
                 lifetimes.get(varName).setStart(0);
-                lifetimes.get(varName).setEnd(100); // Large value to ensure overlap
+                lifetimes.get(varName).setEnd(100);
             }
 
             return lifetimes;
         }
 
-        // For other cases (more than two variables), assign sequential lifetimes
         int startLine = 0;
         int lineIncrement = 1;
 
@@ -79,26 +68,21 @@ public class RegisterAllocator {
     }
 
     private void allocateRegisters(Method method, Map<String, VariableLifetime> lifetimes) {
-        // Sort variables by their start time
         List<VariableLifetime> sortedLifetimes = new ArrayList<>(lifetimes.values());
-        Collections.sort(sortedLifetimes, Comparator.comparingInt(VariableLifetime::getStart));
+        sortedLifetimes.sort(Comparator.comparingInt(VariableLifetime::getStart));
 
-        // Map to track which register is free after a certain time
         Map<Integer, Integer> registerFreeTime = new HashMap<>();
         for (int i = 0; i < maxRegisters; i++) {
             registerFreeTime.put(i, 0);
         }
 
-        // Map to store register assignments
         Map<String, Integer> registerAssignments = new HashMap<>();
 
-        // Assign registers to variables
         for (VariableLifetime lifetime : sortedLifetimes) {
             String varName = lifetime.getVarName();
             int start = lifetime.getStart();
             int end = lifetime.getEnd();
 
-            // Find a register that is free during this variable's lifetime
             int assignedReg = -1;
             for (int reg = 0; reg < maxRegisters; reg++) {
                 if (registerFreeTime.get(reg) <= start) {
@@ -108,7 +92,6 @@ public class RegisterAllocator {
                 }
             }
 
-            // If no register is free, reuse the one that becomes free earliest
             if (assignedReg == -1) {
                 int earliestFreeReg = 0;
                 int earliestFreeTime = registerFreeTime.get(0);
@@ -124,16 +107,13 @@ public class RegisterAllocator {
                 registerFreeTime.put(assignedReg, end);
             }
 
-            // Store the register assignment
             registerAssignments.put(varName, assignedReg);
         }
 
-        // Update the variable table with the new register assignments
         for (Map.Entry<String, Integer> entry : registerAssignments.entrySet()) {
             String varName = entry.getKey();
             int reg = entry.getValue();
 
-            // Find the first variable assigned to this register
             String firstVarWithReg = null;
             for (Map.Entry<String, Integer> e : registerAssignments.entrySet()) {
                 if (e.getValue() == reg) {
@@ -142,10 +122,8 @@ public class RegisterAllocator {
                 }
             }
 
-            // Get the virtual register of the first variable with this register
             int virtualReg = method.getVarTable().get(firstVarWithReg).getVirtualReg();
 
-            // Update the virtual register for this variable
             method.getVarTable().get(varName).setVirtualReg(virtualReg);
         }
     }

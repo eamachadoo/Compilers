@@ -116,7 +116,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
 
     private OllirExprResult visitVarRef(JmmNode node, Void unused) {
         String varName = node.get("name");
-        Type type = types.getVarRefExprType(node, table);
+        Type type = TypeUtils.getVarRefExprType(node, table);
 
         if (type == null) {
             throw new RuntimeException("Undefined variable: " + varName);

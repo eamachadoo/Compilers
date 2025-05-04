@@ -19,7 +19,6 @@ public class ConstantPropagationVisitor extends PreorderJmmVisitor<Map<String, S
     public boolean apply(JmmNode root) {
         boolean changedInPass;
         do {
-            changedInPass = false;
             changed = false;
             visit(root, new HashMap<>());
             changedInPass = changed;
@@ -72,7 +71,7 @@ public class ConstantPropagationVisitor extends PreorderJmmVisitor<Map<String, S
         String name = node.get("name");
         JmmNode rhs = node.getChild(0);
 
-        visit(rhs, consts); // apply constant propagation recursively
+        visit(rhs, consts);
 
         if (rhs.getKind().equals("IntegerLiteral") || rhs.getKind().equals("BooleanLiteral")) {
             consts.put(name, rhs.get("name"));
@@ -85,7 +84,7 @@ public class ConstantPropagationVisitor extends PreorderJmmVisitor<Map<String, S
                 var folded = new ConstantFoldingVisitor().tryFoldPublic(op, lhs, rhsChild);
                 if (folded != null) {
                     consts.put(name, folded.get("name"));
-                    node.setChild(folded, 0); // Replace RHS with folded node
+                    node.setChild(folded, 0);
                     changed = true;
                 } else {
                     consts.remove(name);
