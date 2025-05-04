@@ -18,14 +18,10 @@ import org.junit.Assert;
 import org.specs.comp.ollir.*;
 import org.specs.comp.ollir.inst.*;
 import org.specs.comp.ollir.type.*;
-import pt.up.fe.comp.jmm.analysis.JmmSemanticsResult;
 import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
 import pt.up.fe.comp.jmm.jasmin.JasminResult;
 import pt.up.fe.comp.jmm.ollir.JmmOptimization;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
-import pt.up.fe.comp.jmm.parser.JmmParserResult;
-import pt.up.fe.comp2025.ConfigOptions;
-import pt.up.fe.comp2025.optimization.JmmOptimizationImpl;
 import pt.up.fe.specs.util.SpecsCollections;
 import pt.up.fe.specs.util.SpecsIo;
 import pt.up.fe.specs.util.SpecsStrings;
@@ -504,7 +500,7 @@ public class CpUtils {
     /**
      * Verifies if the given code matches (contains) the given regex
      *
-     * @param result
+     * @param code
      * @param regex
      */
     public static void matches(JasminResult result, String regex) {
@@ -806,18 +802,12 @@ public class CpUtils {
     }
 
     public static int countRegisters(Method method) {
-        // Count unique register numbers used in the method
+
         final Set<Integer> registers = new HashSet<>();
 
         Map<String, Descriptor> varTable = method.getVarTable();
-        for (Map.Entry<String, Descriptor> entry : varTable.entrySet()) {
-            String varName = entry.getKey();
-            Descriptor descriptor = entry.getValue();
-
-            // Skip temporary variables (those starting with "tmp")
-            if (!varName.startsWith("tmp")) {
-                registers.add(descriptor.getVirtualReg());
-            }
+        for (Descriptor descriptor : varTable.values()) {
+            registers.add(descriptor.getVirtualReg());
         }
 
         return registers.size();
@@ -826,23 +816,20 @@ public class CpUtils {
     public static OllirResult getOllirResult(String jmmCode, Map<String, String> config, boolean checkAnalysisReports) {
         var semanticsResult = analyse(jmmCode, config);
 
+        // Check semantic analysis
         if (checkAnalysisReports) {
             noErrors(semanticsResult.getReports());
         }
 
         JmmOptimization optimization = getJmmOptimization();
 
-        boolean doOptimize = Boolean.parseBoolean(config.getOrDefault("optimize", "false"));
-
-        if (doOptimize) {
-            semanticsResult = optimization.optimize(semanticsResult);
-        }
+        // Always run all stages, each method has access to the config
+        // to decide if optimizations should be enabled or not
+        semanticsResult = optimization.optimize(semanticsResult);
 
         var ollirResult = optimization.toOllir(semanticsResult);
 
-        if (doOptimize) {
-            ollirResult = optimization.optimize(ollirResult);
-        }
+        ollirResult = optimization.optimize(ollirResult);
 
         return ollirResult;
     }
