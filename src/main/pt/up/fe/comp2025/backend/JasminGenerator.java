@@ -5,6 +5,7 @@ import org.specs.comp.ollir.Element;
 import org.specs.comp.ollir.LiteralElement;
 import org.specs.comp.ollir.Method;
 import org.specs.comp.ollir.Operand;
+import org.specs.comp.ollir.OperationType;
 import org.specs.comp.ollir.type.ArrayType;
 import org.specs.comp.ollir.type.ClassType;
 import org.specs.comp.ollir.type.Type;
@@ -29,8 +30,12 @@ public class JasminGenerator {
 
     private static final String NL = "\n";
     private static final String TAB = "   ";
+    private static final String SPACE = " ";
 
     private final OllirResult ollirResult;
+
+    ClassUnit curCLass;
+    List<String> imports;
 
     List<Report> reports;
 
@@ -39,6 +44,8 @@ public class JasminGenerator {
     Method currentMethod;
 
     private final JasminUtils types;
+
+    private int labelCounter = 0;
 
     private final FunctionClassMap<TreeNode, String> generators;
 
@@ -64,6 +71,9 @@ public class JasminGenerator {
         generators.put(GetFieldInstruction.class, this::generateGetField);
         generators.put(NewInstruction.class, this::generateNew);
         generators.put(InvokeSpecialInstruction.class, this::generateInvokeSpecial);
+        generators.put(SingleOpCondInstruction.class, this::generateSingleOpCond);
+        generators.put(InvokeStaticInstruction.class, this::generateInvokeStatic);
+        generators.put(GotoInstruction.class, this::generateGoto);
     }
 
     private String apply(TreeNode node) {
@@ -118,43 +128,148 @@ public class JasminGenerator {
     }
 
 
-    private String generateClassUnit(ClassUnit classUnit) {
+    /**
+     * Resolves a class name by checking imports and converting to Jasmin format.
+     * 
+     * @param className The class name to resolve
+     * @return The resolved class name in Jasmin format (with slashes instead of dots)
+     */
+    private String classImport(String className) {
+        // Handle special cases
+        if (className == null) {
+            return null;
+        }
 
+        if (className.equals("this")) {
+            return className;
+        }
+
+        // If the class name already contains slashes, return it as is
+        if (className.contains("/")) {
+            return className;
+        }
+
+        // Check if the class name matches any import
+        for (String importPath : this.curCLass.getImports()) {
+            if (importPath.contains(".")) {
+                int lastDotIndex = importPath.lastIndexOf(".");
+                String importedClassName = importPath.substring(lastDotIndex + 1);
+
+                if (importedClassName.equals(className)) {
+                    // Convert dots to slashes for JVM class format
+                    return importPath.replace(".", "/");
+                }
+            }
+        }
+
+        return className;
+    }
+
+    /**
+     * Converts an OLLIR type string to a Jasmin type descriptor.
+     * 
+     * @param ollirType The OLLIR type string to convert
+     * @return The corresponding Jasmin type descriptor
+     */
+    private String convertOllirToJasminType(String ollirType) {
+        // Handle primitive types
+        switch (ollirType) {
+            case "INT32":
+            case "i32":
+                return "I";
+
+            case "BOOLEAN":
+            case "bool":
+                return "Z";
+
+            case "VOID":
+            case "V":
+                return "V";
+
+            case "STRING[]":
+                return "[Ljava/lang/String;";
+        }
+
+        // Handle array types with "array." prefix
+        if (ollirType.startsWith("array.")) {
+            String elementType = ollirType.substring(6); // Remove "array."
+            return "[" + convertOllirToJasminType(elementType);
+        }
+
+        // Handle array types with "[]" suffix
+        if (ollirType.length() >= 2 && ollirType.endsWith("[]")) {
+            String elementType = ollirType.substring(0, ollirType.length() - 2);
+            return "[" + convertOllirToJasminType(elementType);
+        }
+
+        // Handle String type
+        if (ollirType.equals("String")) {
+            return "Ljava/lang/String;";
+        }
+
+        // Handle class types (default case)
+        return "L" + ollirType.replace(".", "/") + ";";
+    }
+
+    private String generateClassUnit(ClassUnit classUnit) {
+        this.curCLass = classUnit;
         var code = new StringBuilder();
 
-        // generate class name
-        var className = ollirResult.getOllirClass().getClassName();
-        code.append(".class ").append(className).append(NL).append(NL);
+        this.imports = classUnit.getImports();
 
-        // TODO: When you support 'extends', this must be updated
-        var fullSuperClass = "java/lang/Object";
+        var className =  classImport(ollirResult.getOllirClass().getClassName());
 
-        code.append(".super ").append(fullSuperClass).append(NL);
+        code.append(".class ").append(className).append(NL);
+        String superClass = classUnit.getSuperClass();
+        superClass = classImport(superClass);
+
+        if (superClass == null || superClass.equals("Object")){
+            superClass = "java/lang/Object";
+            code.append(".super "+ superClass).append(NL).append(NL);
+        }else{
+            code.append(".super "+ superClass).append(NL).append(NL);
+        }
+
+        //fields
+        StringBuilder fields = new StringBuilder();
+        for (var field : classUnit.getFields()){
+            fields.append(".field public ");
+            fields.append(field.getFieldName()).append(SPACE);
+            fields.append(convertOllirToJasminType(field.getFieldType().toString())).append(NL);
+        }
+
+        code.append(fields).append(NL);
 
         // generate a single constructor method
-        var defaultConstructor = """
-                ;default constructor
-                .method public <init>()V
-                    aload_0
-                    invokespecial %s/<init>()V
+
+        StringBuilder defaultConstructor = new StringBuilder();
+        defaultConstructor.append(";default constructor"+NL);
+        defaultConstructor.append(".method"+SPACE);
+        defaultConstructor.append("public <init>()V"+NL);
+        defaultConstructor.append(TAB+SPACE+"aload_0"+NL);
+
+        if(superClass != null){
+            defaultConstructor.append(TAB+ " invokespecial " + superClass + "/<init>()V"+ NL);
+        }
+        defaultConstructor.append(
+                """
                     return
                 .end method
-                """.formatted(fullSuperClass);
+                """
+        );
         code.append(defaultConstructor);
-
         // generate code for all other methods
         for (var method : ollirResult.getOllirClass().getMethods()) {
 
-            // Ignore constructor, since there is always one constructor
-            // that receives no arguments, and has been already added
-            // previously
             if (method.isConstructMethod()) {
                 continue;
             }
 
-            code.append(apply(method));
-        }
+            code.append(generators.apply(method));
 
+
+        }
+        this.curCLass = null;
         return code.toString();
     }
 
@@ -286,13 +401,24 @@ public class JasminGenerator {
         var typePrefix = types.getInstructionPrefix(binaryOp.getLeftOperand().getType());
 
         // apply operation
-        var op = switch (binaryOp.getOperation().getOpType()) {
-            case ADD -> "add";
-            case MUL -> "mul";
-            default -> throw new NotImplementedException(binaryOp.getOperation().getOpType());
-        };
-
-        code.append(typePrefix + op).append(NL);
+        var opType = binaryOp.getOperation().getOpType();
+        if (opType == OperationType.LTH) {
+            // For less than comparison, we need to use if_icmplt
+            code.append("if_icmplt TRUE_").append(labelCounter).append(NL);
+            code.append("iconst_0").append(NL);  // Push false (0) onto the stack
+            code.append("goto END_").append(labelCounter).append(NL);
+            code.append("TRUE_").append(labelCounter).append(":").append(NL);
+            code.append("iconst_1").append(NL);  // Push true (1) onto the stack
+            code.append("END_").append(labelCounter).append(":").append(NL);
+            labelCounter++;
+        } else {
+            var op = switch (opType) {
+                case ADD -> "add";
+                case MUL -> "mul";
+                default -> throw new NotImplementedException(opType);
+            };
+            code.append(typePrefix + op).append(NL);
+        }
 
         return code.toString();
     }
@@ -430,6 +556,74 @@ public class JasminGenerator {
             .append(className).append("/").append(methodName)
             .append(methodDescriptor)
             .append(NL);
+
+        return code.toString();
+    }
+
+    private String generateSingleOpCond(SingleOpCondInstruction singleOpCond) {
+        var code = new StringBuilder();
+
+        // Load the condition operand
+        code.append(apply(singleOpCond.getCondition()));
+
+        // Get the target label
+        String targetLabel = singleOpCond.getLabel();
+
+        // Generate the conditional jump instruction
+        code.append("ifne ").append(targetLabel).append(NL);
+
+        return code.toString();
+    }
+
+    private String generateInvokeStatic(InvokeStaticInstruction invokeStatic) {
+        var code = new StringBuilder();
+
+        // Get the arguments
+        var arguments = invokeStatic.getArguments();
+
+        // Load method arguments (if any)
+        if (arguments != null && arguments.size() > 2) {
+            for (int i = 2; i < arguments.size(); i++) {
+                code.append(apply(arguments.get(i)));
+            }
+        }
+
+        // Always use "io" as the class name for invokestatic
+        String className = "io";
+
+        // Get the method name from the second argument
+        String methodName = "print"; // Default to print method
+        if (arguments != null && arguments.size() > 1) {
+            Element secondArg = arguments.get(1);
+            if (secondArg instanceof LiteralElement) {
+                methodName = ((LiteralElement) secondArg).getLiteral().replace("\"", "");
+            }
+        }
+
+        // Generate the invokestatic instruction
+        code.append("invokestatic ")
+            .append(className).append("/").append(methodName);
+
+        // Add method descriptor based on arguments
+        if (methodName.equals("print")) {
+            code.append("(I)V"); // Assuming print takes an integer argument
+        } else {
+            code.append("()V"); // Default void method with no arguments
+        }
+
+        code.append(NL);
+
+        return code.toString();
+    }
+
+    private String generateGoto(GotoInstruction gotoInst) {
+        var code = new StringBuilder();
+
+        // Get the target label
+        String targetLabel = gotoInst.getLabel();
+
+        // Generate the goto instruction
+        code.append("goto ").append(targetLabel).append(NL);
 
         return code.toString();
     }
