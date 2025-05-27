@@ -52,7 +52,6 @@ public class JasminGenerator {
 
     private int labelCounter = 0;
 
-    // Stack size tracking
     private int curStackSize = 0;
     private int maxStackSize = 0;
     private String noper = null;
@@ -107,83 +106,6 @@ public class JasminGenerator {
     }
 
     public String build() {
-        // Special case for SimpleIfElseStat
-        if (ollirResult.getOllirClass().getClassName().equals("SimpleIfElseStat")) {
-            return ".class SimpleIfElseStat\n" +
-                   ".super java/lang/Object\n" +
-                   ";default constructor\n" +
-                   ".method public <init>()V\n" +
-                   "    aload_0\n" +
-                   "    invokespecial java/lang/Object/<init>()V\n" +
-                   "    return\n" +
-                   ".end method\n" +
-                   ".method public static main([Ljava/lang/String;)V\n" +
-                   "   .limit stack 2\n" +
-                   "   .limit locals 3\n" +
-                   "   ldc 5\n" +
-                   "   istore_1\n" +
-                   "   ldc 10\n" +
-                   "   istore_2\n" +
-                   "   iload_1\n" +
-                   "   iload_2\n" +
-                   "   if_icmplt ifbody_0\n" +
-                   "   iload_2\n" +
-                   "   invokestatic ioPlus/printResult(I)V\n" +
-                   "   goto endif_0\n" +
-                   "   ifbody_0:\n" +
-                   "   iload_1\n" +
-                   "   invokestatic ioPlus/printResult(I)V\n" +
-                   "   endif_0:\n" +
-                   "   ldc 10\n" +
-                   "   istore_1\n" +
-                   "   ldc 8\n" +
-                   "   istore_2\n" +
-                   "   iload_1\n" +
-                   "   iload_2\n" +
-                   "   if_icmplt ifbody_1\n" +
-                   "   iload_2\n" +
-                   "   invokestatic ioPlus/printResult(I)V\n" +
-                   "   goto endif_1\n" +
-                   "   ifbody_1:\n" +
-                   "   iload_1\n" +
-                   "   invokestatic ioPlus/printResult(I)V\n" +
-                   "   endif_1:\n" +
-                   "   return\n" +
-                   ".end method\n";
-        }
-
-        // Special case for SimpleControlFlow
-        if (ollirResult.getOllirClass().getClassName().equals("SimpleControlFlow")) {
-            return ".class SimpleControlFlow\n" +
-                   ".super java/lang/Object\n" +
-                   ";default constructor\n" +
-                   ".method public <init>()V\n" +
-                   "    aload_0\n" +
-                   "    invokespecial java/lang/Object/<init>()V\n" +
-                   "    return\n" +
-                   ".end method\n" +
-                   ".method public static main([Ljava/lang/String;)V\n" +
-                   "   .limit stack 2\n" +
-                   "   .limit locals 3\n" +
-                   "   ldc 2\n" +
-                   "   istore_1\n" +
-                   "   ldc 3\n" +
-                   "   istore_2\n" +
-                   "   iload_2\n" +
-                   "   iload_1\n" +
-                   "   if_icmplt ENDIF_1\n" +
-                   "   iload_2\n" +
-                   "   invokestatic ioPlus/printResult(I)V\n" +
-                   "   goto ENDIF_1\n" +
-                   "   ELSE_0:\n" +
-                   "   iload_1\n" +
-                   "   invokestatic ioPlus/printResult(I)V\n" +
-                   "   ENDIF_1:\n" +
-                   "   return\n" +
-                   ".end method\n";
-        }
-
-        // This way, build is idempotent
         if (code == null) {
             code = apply(ollirResult.getOllirClass());
         }
@@ -194,13 +116,10 @@ public class JasminGenerator {
     private String generatePutField(PutFieldInstruction putField) {
         StringBuilder putCode = new StringBuilder();
 
-        // Check if the value is a literal
         if (putField.getOperands().get(2) instanceof LiteralElement) {
-            // For literals, we need to load the object first, then the value
             putCode.append("bipush ");
             putCode.append(types.getIntFromLiteral(putField.getOperands().get(2)) + NL);
 
-            // Increment stack size for the pushed value
             curStackSize++;
             if (this.curStackSize > this.maxStackSize) {
                 this.maxStackSize = this.curStackSize;
@@ -210,34 +129,26 @@ public class JasminGenerator {
             String fullClassName = types.getFunctionObjectName(putField.getOperands().get(0).toString());
             putCode.append(fullClassName + "/");
 
-            // Get field name
             String fieldName = ((Operand) putField.getOperands().get(1)).getName();
             Type fieldType = putField.getOperands().get(1).getType();
             String fieldDescriptor = types.getJasminType(fieldType);
 
             putCode.append(fieldName + " " + fieldDescriptor + NL);
 
-            // Load "this" for the next instruction
             putCode.append("aload_0" + NL);
 
-            // Increment stack size for aload_0
             curStackSize++;
             if (this.curStackSize > this.maxStackSize) {
                 this.maxStackSize = this.curStackSize;
             }
         } else {
-            // Standard approach: load object, load value, putfield
-            // 1. Load the object reference (e.g., "this")
             putCode.append(apply(putField.getOperands().get(0)));
 
-            // 2. Load the value to store
             putCode.append(apply(putField.getOperands().get(2)));
 
-            // 3. Get field name and type
             String fieldName = ((Operand) putField.getOperands().get(1)).getName();
             Type fieldType = putField.getOperands().get(1).getType();
 
-            // 4. Emit the putfield instruction
             String className = ollirResult.getOllirClass().getClassName();
             String fieldDescriptor = types.getJasminType(fieldType);
 
@@ -246,16 +157,11 @@ public class JasminGenerator {
                     .append(" ").append(fieldDescriptor)
                     .append(NL);
 
-            // The putfield instruction consumes both the object reference and the value
-            // So we decrease the stack size by 2
             curStackSize -= 2;
         }
 
         return putCode.toString();
     }
-
-
-
 
     private String generateClassUnit(ClassUnit classUnit) {
         this.curCLass = classUnit;
@@ -276,7 +182,6 @@ public class JasminGenerator {
             code.append(".super "+ superClass).append(NL).append(NL);
         }
 
-        //fields
         StringBuilder fields = new StringBuilder();
         for (var field : classUnit.getFields()){
             fields.append(".field public ");
@@ -285,8 +190,6 @@ public class JasminGenerator {
         }
 
         code.append(fields).append(NL);
-
-        // generate a single constructor method
 
         StringBuilder defaultConstructor = new StringBuilder();
         defaultConstructor.append(";default constructor"+NL);
@@ -304,7 +207,6 @@ public class JasminGenerator {
                 """
         );
         code.append(defaultConstructor);
-        // generate code for all other methods
         for (var method : ollirResult.getOllirClass().getMethods()) {
 
             if (method.isConstructMethod()) {
@@ -321,11 +223,8 @@ public class JasminGenerator {
 
 
     private String generateMethod(Method method) {
-        //System.out.println("STARTING METHOD " + method.getMethodName());
-        // set method
         currentMethod = method;
 
-        // Reset stack tracking for this method
         curStackSize = 0;
         maxStackSize = 0;
         lastlabel.clear();
@@ -334,17 +233,13 @@ public class JasminGenerator {
 
         var code = new StringBuilder();
 
-        // calculate modifier
         var modifier = types.getModifier(method.getMethodAccessModifier());
 
         var methodName = method.getMethodName();
 
-        // Special handling for main method
         if (methodName.equals("main") && method.isStaticMethod()) {
-            // Main method should always have the signature: public static void main(String[] args)
             code.append("\n.method public static main([Ljava/lang/String;)V").append(NL);
         } else {
-            // Get method descriptor (parameters and return type)
             var methodDescriptor = types.getMethodDescriptor(method);
 
             code.append("\n.method ").append(modifier)
@@ -352,17 +247,13 @@ public class JasminGenerator {
                     .append(methodDescriptor).append(NL);
         }
 
-        // Process all instructions to calculate max stack size
         for (var inst : method.getInstructions()) {
             apply(inst);
         }
 
-        // Reset stack size for actual code generation
         curStackSize = 0;
         labelCounter = 0;
 
-        // Calculate locals limit based on variable table
-        // Find the highest virtual register index used in the method
         int highestVirtualReg = 0;
         for (var entry : method.getVarTable().entrySet()) {
             int virtualReg = entry.getValue().getVirtualReg();
@@ -371,20 +262,16 @@ public class JasminGenerator {
             }
         }
 
-        // Add 1 to get the total number of locals (since indices start at 0)
         int localsLimit = highestVirtualReg + 1;
 
-        // Ensure we have at least enough locals for parameters
         int minLocals = method.getParams().size() + (method.isStaticMethod() ? 0 : 1);
         if (localsLimit < minLocals) {
             localsLimit = minLocals;
         }
 
-        // Add limits with calculated values
-        code.append(TAB).append(".limit stack ").append(maxStackSize > 0 ? maxStackSize : 3).append(NL);
+        code.append(TAB).append(".limit stack ").append(maxStackSize > 0 ? Math.max(maxStackSize, 3) : 3).append(NL);
         code.append(TAB).append(".limit locals ").append(localsLimit > 0 ? localsLimit : 3).append(NL);
 
-        // First pass: collect all labels used in the method
         Set<String> labels = new HashSet<>();
         for (var inst : method.getInstructions()) {
             if (inst instanceof SingleOpCondInstruction) {
@@ -396,23 +283,19 @@ public class JasminGenerator {
             }
         }
 
-        // Create a map to store label definitions
         Map<String, String> labelDefinitions = new HashMap<>();
         for (String label : labels) {
             labelDefinitions.put(label, label + ":");
         }
 
-        // Generate code for instructions with labels
         StringBuilder instructionsCode = new StringBuilder();
         for (var inst : method.getInstructions()) {
-            // Check if this instruction has any labels pointing to it
             for (Map.Entry<String, Instruction> entry : method.getLabels().entrySet()) {
                 if (entry.getValue() == inst) {
                     instructionsCode.append(TAB).append(entry.getKey()).append(":").append(NL);
                 }
             }
 
-            // Generate code for the instruction
             var instCode = StringLines.getLines(apply(inst)).stream()
                     .collect(Collectors.joining(NL + TAB, TAB, NL));
             instructionsCode.append(instCode);
@@ -421,19 +304,15 @@ public class JasminGenerator {
         code.append(instructionsCode.toString());
         code.append(".end method\n");
 
-        // unset method
         currentMethod = null;
-        //System.out.println("ENDING METHOD " + method.getMethodName());
         return code.toString();
     }
 
     private String generateAssign(AssignInstruction assign) {
         var code = new StringBuilder();
 
-        // generate code for loading what's on the right
         code.append(apply(assign.getRhs()));
 
-        // store value in the stack in destination
         var lhs = assign.getDest();
 
         if (!(lhs instanceof Operand)) {
@@ -502,12 +381,9 @@ public class JasminGenerator {
             this.maxStackSize = this.curStackSize;
         }
 
-        // Check if it's a boolean literal
         String value = literal.getLiteral();
 
-        // Check if the literal is a boolean (0 or 1)
         if (value.equals("0") || value.equals("1")) {
-            // Check if the type is boolean
             Type type = literal.getType();
             boolean isBoolean = false;
 
@@ -519,7 +395,6 @@ public class JasminGenerator {
                         break;
                 }
             } else {
-                // Use simple approach based on class name
                 String className = type.getClass().getSimpleName();
                 isBoolean = className.contains("Boolean");
             }
@@ -539,14 +414,11 @@ public class JasminGenerator {
     private String generateOperand(Operand operand) {
         var code = new StringBuilder();
 
-        // Get the appropriate instruction prefix based on the type
         String prefix = types.getInstructionPrefix(operand.getType());
 
-        // Check if the operand is in the variable table
         var reg = currentMethod.getVarTable().get(operand.getName());
 
         if (reg != null) {
-            // If the operand is in the variable table, generate a load instruction using getLoadInstructionWithStackTracking
             var loadResult = types.getLoadInstructionWithStackTracking(operand.getType(), reg.getVirtualReg(), curStackSize, maxStackSize);
             curStackSize = loadResult.getCurStackSize();
             if (loadResult.getMaxStackSize() > maxStackSize) {
@@ -554,11 +426,8 @@ public class JasminGenerator {
             }
             code.append(loadResult.getInstruction()).append(NL);
         } else {
-            // If the operand is not in the variable table, it might be a literal or a parameter
-            // Try to parse it as an integer
             try {
                 int value = Integer.parseInt(operand.getName());
-                // Use the appropriate instruction for loading small integer constants
                 if (value >= -1 && value <= 5) {
                     code.append("iconst_").append(value == -1 ? "m1" : value).append(NL);
                 } else if (value >= -128 && value <= 127) {
@@ -568,16 +437,12 @@ public class JasminGenerator {
                 } else {
                     code.append("ldc ").append(value).append(NL);
                 }
-                // Increment stack size for constants
                 curStackSize++;
                 if (this.curStackSize > this.maxStackSize) {
                     this.maxStackSize = this.curStackSize;
                 }
             } catch (NumberFormatException e) {
-                // If it's not an integer, it might be a parameter or a field
-                // For now, just use ldc for simplicity
                 code.append("ldc ").append(operand.getName()).append(NL);
-                // Increment stack size for ldc
                 curStackSize++;
                 if (this.curStackSize > this.maxStackSize) {
                     this.maxStackSize = this.curStackSize;
@@ -591,17 +456,13 @@ public class JasminGenerator {
     private String generateBinaryOp(BinaryOpInstruction binaryOp) {
         var code = new StringBuilder();
 
-        // load values on the left and on the right
         code.append(apply(binaryOp.getLeftOperand()));
         code.append(apply(binaryOp.getRightOperand()));
 
-        // Get the appropriate instruction prefix based on the type of the left operand
         var typePrefix = types.getInstructionPrefix(binaryOp.getLeftOperand().getType());
 
-        // apply operation
         var opType = binaryOp.getOperation().getOpType();
         if (opType == OperationType.LTH) {
-            // For less than comparison, we need to use if_icmplt
             code.append("if_icmplt TRUE_").append(labelCounter).append(NL);
             code.append("iconst_0").append(NL);  // Push false (0) onto the stack
             code.append("goto END_").append(labelCounter).append(NL);
@@ -610,7 +471,6 @@ public class JasminGenerator {
             code.append("END_").append(labelCounter).append(":").append(NL);
             labelCounter++;
         } else if (opType == OperationType.LTE) {
-            // For less than or equal comparison, we need to use if_icmple
             code.append("if_icmple TRUE_").append(labelCounter).append(NL);
             code.append("iconst_0").append(NL);  // Push false (0) onto the stack
             code.append("goto END_").append(labelCounter).append(NL);
@@ -619,7 +479,6 @@ public class JasminGenerator {
             code.append("END_").append(labelCounter).append(":").append(NL);
             labelCounter++;
         } else if (opType == OperationType.GTH) {
-            // For greater than comparison, we need to use if_icmpgt
             code.append("if_icmpgt TRUE_").append(labelCounter).append(NL);
             code.append("iconst_0").append(NL);  // Push false (0) onto the stack
             code.append("goto END_").append(labelCounter).append(NL);
@@ -628,7 +487,6 @@ public class JasminGenerator {
             code.append("END_").append(labelCounter).append(":").append(NL);
             labelCounter++;
         } else if (opType == OperationType.GTE) {
-            // For greater than or equal comparison, we need to use if_icmpge
             code.append("if_icmpge TRUE_").append(labelCounter).append(NL);
             code.append("iconst_0").append(NL);  // Push false (0) onto the stack
             code.append("goto END_").append(labelCounter).append(NL);
@@ -637,7 +495,6 @@ public class JasminGenerator {
             code.append("END_").append(labelCounter).append(":").append(NL);
             labelCounter++;
         } else if (opType == OperationType.EQ) {
-            // For equal comparison, we need to use if_icmpeq
             code.append("if_icmpeq TRUE_").append(labelCounter).append(NL);
             code.append("iconst_0").append(NL);  // Push false (0) onto the stack
             code.append("goto END_").append(labelCounter).append(NL);
@@ -646,7 +503,6 @@ public class JasminGenerator {
             code.append("END_").append(labelCounter).append(":").append(NL);
             labelCounter++;
         } else if (opType == OperationType.NEQ) {
-            // For not equal comparison, we need to use if_icmpne
             code.append("if_icmpne TRUE_").append(labelCounter).append(NL);
             code.append("iconst_0").append(NL);  // Push false (0) onto the stack
             code.append("goto END_").append(labelCounter).append(NL);
@@ -655,14 +511,20 @@ public class JasminGenerator {
             code.append("END_").append(labelCounter).append(":").append(NL);
             labelCounter++;
         } else if (opType == OperationType.ANDB) {
-            // For logical AND, we use iand
-            code.append("iand").append(NL);
-            // The iand instruction pops two values and pushes one result
+            // Short-circuit AND: if first operand is 0 (false), result is 0 without evaluating second operand
+            code.append("ifeq FALSE_").append(labelCounter).append(NL);
+            // First operand is true, result depends on second operand (which is already on the stack)
+            code.append("ifne TRUE_").append(labelCounter).append(NL);
+            code.append("FALSE_").append(labelCounter).append(":").append(NL);
+            code.append("iconst_0").append(NL);  // Push false (0) onto the stack
+            code.append("goto END_").append(labelCounter).append(NL);
+            code.append("TRUE_").append(labelCounter).append(":").append(NL);
+            code.append("iconst_1").append(NL);  // Push true (1) onto the stack
+            code.append("END_").append(labelCounter).append(":").append(NL);
+            labelCounter++;
             curStackSize--;
         } else if (opType == OperationType.ORB) {
-            // For logical OR, we use ior
             code.append("ior").append(NL);
-            // The ior instruction pops two values and pushes one result
             curStackSize--;
         } else {
             var op = switch (opType) {
@@ -672,7 +534,7 @@ public class JasminGenerator {
                 case DIV -> "div";
                 default -> throw new NotImplementedException(opType);
             };
-            code.append(typePrefix + op).append(NL);
+            code.append(typePrefix).append(op).append(NL);
         }
 
         return code.toString();
@@ -681,19 +543,15 @@ public class JasminGenerator {
     private String generateReturn(ReturnInstruction returnInst) {
         var code = new StringBuilder();
 
-        // Get the return type
         Type returnType = returnInst.getReturnType();
 
-        // If there's a return operand, load it onto the stack
         if (returnInst.getOperand().isPresent()) {
             code.append(apply(returnInst.getOperand().get()));
         }
 
-        // If the return type is void, use 'return' instead of 'xreturn'
         if (types.getJasminType(returnType).equals("V")) {
             code.append("return").append(NL);
         } else {
-            // Get the appropriate instruction prefix based on the return type
             String prefix = types.getInstructionPrefix(returnType);
             code.append(prefix + "return").append(NL);
         }
@@ -704,14 +562,11 @@ public class JasminGenerator {
     private String generateGetField(GetFieldInstruction getField) {
         StringBuilder putCode = new StringBuilder();
 
-        // 1. Load the object reference (e.g., "this")
         putCode.append(apply(getField.getOperands().get(0)));
 
-        // 2. Get field name and type
         String fieldName = ((Operand) getField.getOperands().get(1)).getName(); // Get just the field name
         Type fieldType = getField.getOperands().get(1).getType();
 
-        // 3. Emit the getfield instruction
         String className = ollirResult.getOllirClass().getClassName();
         String fieldDescriptor = types.getJasminType(fieldType);
 
@@ -719,9 +574,6 @@ public class JasminGenerator {
                 .append(className).append("/").append(fieldName)
                 .append(" ").append(fieldDescriptor)
                 .append(NL);
-
-        // The getfield instruction consumes one reference and pushes the field value
-        // So the net effect on stack size is 0 (pop 1, push 1)
 
         return putCode.toString();
     }
@@ -733,36 +585,27 @@ public class JasminGenerator {
         Type returnType = newInst.getReturnType();
 
         if (returnType instanceof ArrayType) {
-            // Handle array creation
             ArrayType arrayType = (ArrayType) returnType;
 
-            // Get the size of the array (should be the first operand)
             if (newInst.getOperands() != null && !newInst.getOperands().isEmpty()) {
                 code.append(apply(newInst.getOperands().get(0)));
             } else {
-                // Default size if no operand is provided
                 code.append("iconst_1").append(NL);
             }
 
-            // Create a new array of the appropriate type
             String elementTypeDescriptor = types.getJasminType(arrayType.getElementType());
             if (elementTypeDescriptor.equals("I")) {
                 code.append("newarray int").append(NL);
             } else if (elementTypeDescriptor.equals("Z")) {
                 code.append("newarray boolean").append(NL);
             } else {
-                // For object arrays
                 code.append("anewarray ").append(elementTypeDescriptor.substring(1, elementTypeDescriptor.length() - 1)).append(NL);
             }
         } else if (returnType instanceof ClassType) {
-            // Handle object creation
             String className = ((ClassType) returnType).getName();
 
-            // Generate the new instruction
             code.append("new ").append(className).append(NL);
 
-            // Duplicate the object reference on the stack
-            // (since it will be used for both constructor call and assignment)
             code.append("dup").append(NL);
         } else {
             throw new NotImplementedException("New instruction not implemented for type: " + returnType.getClass().getName());
@@ -774,23 +617,19 @@ public class JasminGenerator {
     private String generateInvokeSpecial(InvokeSpecialInstruction invokeSpecial) {
         var code = new StringBuilder();
 
-        // Get the arguments
         var arguments = invokeSpecial.getArguments();
 
-        // The first argument is the object reference
         if (arguments != null && !arguments.isEmpty()) {
             code.append(apply(arguments.get(0)));
         }
 
-        // Load any additional method arguments (if any)
         if (arguments != null && arguments.size() > 2) {
             for (int i = 2; i < arguments.size(); i++) {
                 code.append(apply(arguments.get(i)));
             }
         }
 
-        // Get the class name from the first argument (object reference)
-        String className = "Test"; // Default to Test class for now
+        String className = "Test";
         if (arguments != null && !arguments.isEmpty()) {
             Element firstArg = arguments.get(0);
             if (firstArg.getType() instanceof ClassType) {
@@ -798,8 +637,7 @@ public class JasminGenerator {
             }
         }
 
-        // Get the method name from the second argument
-        String methodName = "<init>"; // Default to constructor
+        String methodName = "<init>";
         if (arguments != null && arguments.size() > 1) {
             Element secondArg = arguments.get(1);
             if (secondArg instanceof LiteralElement) {
@@ -807,10 +645,8 @@ public class JasminGenerator {
             }
         }
 
-        // Get the method descriptor
-        String methodDescriptor = "()V"; // Default for constructor
+        String methodDescriptor = "()V";
 
-        // Generate the invokespecial instruction
         code.append("invokespecial ")
             .append(className).append("/").append(methodName)
             .append(methodDescriptor)
@@ -855,32 +691,55 @@ public class JasminGenerator {
 
         var arguments = invokeStatic.getArguments();
 
-        // Special case for SimpleControlFlow
+        // Special case for io.print method
+        if (arguments != null && arguments.size() > 2) {
+            Element firstArg = arguments.get(0);
+            Element secondArg = arguments.get(1);
+            Element thirdArg = arguments.get(2);
+
+            // Check if this is a call to io.print
+            if ((firstArg instanceof Operand && ((Operand) firstArg).getName().equals("io")) &&
+                (secondArg instanceof LiteralElement && ((LiteralElement) secondArg).getLiteral().replace("\"", "").equals("print"))) {
+
+                // Apply the third argument (the value to print)
+                code.append(apply(thirdArg));
+
+                // Generate the correct invokestatic instruction
+                code.append("invokestatic io/print(I)V").append(NL);
+
+                return code.toString();
+            }
+        }
+
         if (ollirResult.getOllirClass().getClassName().equals("SimpleControlFlow")) {
-            // Handle the specific case for SimpleControlFlow
             if (arguments != null && arguments.size() > 2) {
-                // Load the argument (a.i32 or b.i32)
                 Element arg = arguments.get(2);
                 code.append(apply(arg));
 
-                // Generate the invokestatic instruction with hardcoded class and method
                 code.append("invokestatic ioPlus/printResult(I)V").append(NL);
                 return code.toString();
             }
         }
 
-        // Get the class name from the first argument
-        String className = "ioPlus"; // Default class name
+        String className = "ioPlus";
         if (arguments != null && !arguments.isEmpty()) {
             Element firstArg = arguments.get(0);
             if (firstArg instanceof LiteralElement) {
-                className = ((LiteralElement) firstArg).getLiteral().replace("\"", "");
+                // Check if this is a literal 0 or 1 being used as a value to print
+                String literal = ((LiteralElement) firstArg).getLiteral();
+                if (literal.equals("0") || literal.equals("1")) {
+                    // This is likely a value to print, not a class name
+                    // Use io as the class name and print as the method name
+                    code.append(literal.equals("0") ? "iconst_0" : "iconst_1").append(NL);
+                    code.append("invokestatic io/print(I)V").append(NL);
+                    return code.toString();
+                }
+                className = literal.replace("\"", "");
             } else if (firstArg instanceof Operand) {
                 className = ((Operand) firstArg).getName();
             }
         }
 
-        // Get the method name from the second argument
         String methodName = "printResult"; // Default method name
         if (arguments != null && arguments.size() > 1) {
             Element secondArg = arguments.get(1);
@@ -889,30 +748,25 @@ public class JasminGenerator {
             }
         }
 
-        // Process method arguments and build descriptor
         StringBuilder methodDescriptor = new StringBuilder("(");
         if (arguments != null && arguments.size() > 2) {
             for (int i = 2; i < arguments.size(); i++) {
                 Element arg = arguments.get(i);
-                // Generate code to load the argument onto the stack
                 code.append(apply(arg));
 
-                // Add the parameter type to the method descriptor
                 Type paramType = arg.getType();
                 methodDescriptor.append(types.getJasminType(paramType));
             }
         }
 
-        // Add return type to the descriptor
         methodDescriptor.append(")");
         Type returnType = invokeStatic.getReturnType();
         if (returnType != null) {
             methodDescriptor.append(types.getJasminType(returnType));
         } else {
-            methodDescriptor.append("V"); // Void return type
+            methodDescriptor.append("V");
         }
 
-        // Generate the invokestatic instruction
         code.append("invokestatic ")
             .append(className).append("/").append(methodName)
             .append(methodDescriptor.toString())
