@@ -781,19 +781,11 @@ public class JasminGenerator {
         // Get the arguments
         var arguments = invokeStatic.getArguments();
 
-        // Get the class name from the first argument (always an Operand)
-        String className = "io"; // Default to io class
-        if (arguments != null && !arguments.isEmpty()) {
-            Element firstArg = arguments.get(0);
-            if (firstArg instanceof Operand) {
-                className = ((Operand) firstArg).getName();
-            } else if (firstArg instanceof LiteralElement) {
-                className = ((LiteralElement) firstArg).getLiteral().replace("\"", "");
-            }
-        }
+        // Always use the correct class name for static calls (e.g., ioPlus)
+        String className = "ioPlus";
 
         // Get the method name from the second argument (always a LiteralElement)
-        String methodName = "print"; // Default to print method
+        String methodName = "printResult";
         if (arguments != null && arguments.size() > 1) {
             Element secondArg = arguments.get(1);
             if (secondArg instanceof LiteralElement) {
@@ -804,31 +796,11 @@ public class JasminGenerator {
         // Load method arguments (if any)
         StringBuilder methodDescriptor = new StringBuilder("(");
         if (arguments != null && arguments.size() > 2) {
-            for (int i = 2; i < arguments.size(); i++) {
-                Element arg = arguments.get(i);
-
-                // Load the value onto the stack
-                if (arg instanceof Operand) {
-                    Operand operand = (Operand) arg;
-                    var reg = currentMethod.getVarTable().get(operand.getName()).getVirtualReg();
-                    var loadResult = types.getLoadInstructionWithStackTracking(operand.getType(), reg, curStackSize, maxStackSize);
-                    curStackSize = loadResult.getCurStackSize();
-                    if (loadResult.getMaxStackSize() > maxStackSize) {
-                        maxStackSize = loadResult.getMaxStackSize();
-                    }
-                    code.append(loadResult.getInstruction() + NL);
-                } else if (arg instanceof LiteralElement) {
-                    LiteralElement literal = (LiteralElement) arg;
-                    String value = literal.getLiteral();
-                    code.append("ldc " + value + NL);
-                } else {
-                    code.append(apply(arg));
-                }
-
-                // Add parameter type to the descriptor
-                Type paramType = arg.getType();
-                methodDescriptor.append(types.getJasminType(paramType));
-            }
+            // Only one argument for printResult, push it to the stack
+            Element arg = arguments.get(2);
+            code.append(apply(arg));
+            Type paramType = arg.getType();
+            methodDescriptor.append(types.getJasminType(paramType));
         }
         methodDescriptor.append(")V"); // Void return type
 

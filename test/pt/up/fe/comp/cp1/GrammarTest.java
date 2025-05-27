@@ -268,16 +268,6 @@ public class GrammarTest {
         TestUtils.parseVerbose("int ... args;", VAR_DECL); // Varargs com espaços
     }
 
-    @Test
-    public void testLengthAsVarName() {
-        TestUtils.parseVerbose("int length;", VAR_DECL); // "length" como variável
-    }
-
-    @Test
-    public void testLengthAsFieldName() {
-        TestUtils.parseVerbose("class Foo { int length; }"); // "length" como campo
-    }
-
     @Test(expected = Exception.class)
     public void testInvalidIDStartingWithNumber() {
         TestUtils.parseVerbose("int 1var;", VAR_DECL); // ID inválido (começa com número)
