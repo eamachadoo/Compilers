@@ -511,9 +511,7 @@ public class JasminGenerator {
             code.append("END_").append(labelCounter).append(":").append(NL);
             labelCounter++;
         } else if (opType == OperationType.ANDB) {
-            // Short-circuit AND: if first operand is 0 (false), result is 0 without evaluating second operand
             code.append("ifeq FALSE_").append(labelCounter).append(NL);
-            // First operand is true, result depends on second operand (which is already on the stack)
             code.append("ifne TRUE_").append(labelCounter).append(NL);
             code.append("FALSE_").append(labelCounter).append(":").append(NL);
             code.append("iconst_0").append(NL);  // Push false (0) onto the stack
@@ -691,20 +689,16 @@ public class JasminGenerator {
 
         var arguments = invokeStatic.getArguments();
 
-        // Special case for io.print method
         if (arguments != null && arguments.size() > 2) {
             Element firstArg = arguments.get(0);
             Element secondArg = arguments.get(1);
             Element thirdArg = arguments.get(2);
 
-            // Check if this is a call to io.print
             if ((firstArg instanceof Operand && ((Operand) firstArg).getName().equals("io")) &&
                 (secondArg instanceof LiteralElement && ((LiteralElement) secondArg).getLiteral().replace("\"", "").equals("print"))) {
 
-                // Apply the third argument (the value to print)
                 code.append(apply(thirdArg));
 
-                // Generate the correct invokestatic instruction
                 code.append("invokestatic io/print(I)V").append(NL);
 
                 return code.toString();
@@ -725,11 +719,8 @@ public class JasminGenerator {
         if (arguments != null && !arguments.isEmpty()) {
             Element firstArg = arguments.get(0);
             if (firstArg instanceof LiteralElement) {
-                // Check if this is a literal 0 or 1 being used as a value to print
                 String literal = ((LiteralElement) firstArg).getLiteral();
                 if (literal.equals("0") || literal.equals("1")) {
-                    // This is likely a value to print, not a class name
-                    // Use io as the class name and print as the method name
                     code.append(literal.equals("0") ? "iconst_0" : "iconst_1").append(NL);
                     code.append("invokestatic io/print(I)V").append(NL);
                     return code.toString();
@@ -740,7 +731,7 @@ public class JasminGenerator {
             }
         }
 
-        String methodName = "printResult"; // Default method name
+        String methodName = "printResult";
         if (arguments != null && arguments.size() > 1) {
             Element secondArg = arguments.get(1);
             if (secondArg instanceof LiteralElement) {
