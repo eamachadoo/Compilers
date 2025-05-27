@@ -822,13 +822,10 @@ public class JasminGenerator {
     private String generateInvokeStatic(InvokeStaticInstruction invokeStatic) {
         var code = new StringBuilder();
 
-        // Get the arguments
         var arguments = invokeStatic.getArguments();
 
-        // Always use ioPlus as the class name for static calls
         String className = "ioPlus";
 
-        // Get the method name from the second argument (always a LiteralElement)
         String methodName = "printResult"; // Default method name
         if (arguments != null && arguments.size() > 1) {
             Element secondArg = arguments.get(1);
@@ -837,17 +834,14 @@ public class JasminGenerator {
             }
         }
 
-        // Load method arguments (if any)
         StringBuilder methodDescriptor = new StringBuilder("(");
         if (arguments != null && arguments.size() > 2) {
             for (int i = 2; i < arguments.size(); i++) {
                 Element arg = arguments.get(i);
-                // Generate code to load the argument onto the stack
                 if (arg instanceof Operand) {
                     Operand operand = (Operand) arg;
                     var reg = currentMethod.getVarTable().get(operand.getName()).getVirtualReg();
 
-                    // Use simple iload_reg for integer arguments
                     if (reg <= 3) {
                         code.append("iload_" + reg + NL);
                     } else {
@@ -943,23 +937,19 @@ public class JasminGenerator {
     private String generateInvokeVirtual(InvokeVirtualInstruction invokeVirtual) {
         var code = new StringBuilder();
 
-        // Get the arguments
         var arguments = invokeVirtual.getArguments();
 
-        // The first argument is the object reference
         if (arguments != null && !arguments.isEmpty()) {
             code.append(apply(arguments.get(0)));
         }
 
-        // Load any additional method arguments (if any)
         if (arguments != null && arguments.size() > 2) {
             for (int i = 2; i < arguments.size(); i++) {
                 code.append(apply(arguments.get(i)));
             }
         }
 
-        // Get the class name from the first argument (object reference)
-        String className = "Test"; // Default to Test class for now
+        String className = "Test";
         if (arguments != null && !arguments.isEmpty()) {
             Element firstArg = arguments.get(0);
             if (firstArg.getType() instanceof ClassType) {
@@ -967,8 +957,7 @@ public class JasminGenerator {
             }
         }
 
-        // Get the method name from the second argument
-        String methodName = "method"; // Default method name
+        String methodName = "method";
         if (arguments != null && arguments.size() > 1) {
             Element secondArg = arguments.get(1);
             if (secondArg instanceof LiteralElement) {
@@ -976,10 +965,8 @@ public class JasminGenerator {
             }
         }
 
-        // Get the method descriptor
         StringBuilder methodDescriptor = new StringBuilder("(");
 
-        // Add parameter types to the descriptor
         if (arguments != null && arguments.size() > 2) {
             for (int i = 2; i < arguments.size(); i++) {
                 Type paramType = arguments.get(i).getType();
@@ -987,24 +974,19 @@ public class JasminGenerator {
             }
         }
 
-        // Add return type to the descriptor
         methodDescriptor.append(")");
         Type returnType = invokeVirtual.getReturnType();
         if (returnType != null) {
             methodDescriptor.append(types.getJasminType(returnType));
         } else {
-            methodDescriptor.append("V"); // Void return type
+            methodDescriptor.append("V");
         }
 
-        // Generate the invokevirtual instruction
         code.append("invokevirtual ")
             .append(className).append("/").append(methodName)
             .append(methodDescriptor.toString())
             .append(NL);
 
-        // The invokevirtual instruction consumes the object reference and all arguments
-        // and pushes the return value if the method returns a value
-        // For simplicity, we'll assume the net effect is -1 on the stack (object reference consumed)
         curStackSize--;
 
         return code.toString();
