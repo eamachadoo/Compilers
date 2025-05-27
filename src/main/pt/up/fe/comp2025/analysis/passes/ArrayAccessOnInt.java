@@ -27,7 +27,6 @@ public class ArrayAccessOnInt extends AnalysisVisitor {
         var indexExpr = arrayAccess.getChild(1);
 
         Type baseType;
-        // Always use getExprType for all expressions to handle complex expressions properly
         baseType = new TypeUtils(table).getExprType(baseExpr);
 
         if (!baseType.isArray()) {
@@ -42,7 +41,6 @@ public class ArrayAccessOnInt extends AnalysisVisitor {
         }
 
         Type indexType;
-        // Always use getExprType for all expressions to handle complex expressions properly
         indexType = new TypeUtils(table).getExprType(indexExpr);
 
         if (!indexType.getName().equals("int") || indexType.isArray()) {
