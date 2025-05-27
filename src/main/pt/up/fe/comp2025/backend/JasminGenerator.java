@@ -825,30 +825,6 @@ public class JasminGenerator {
         // Get the arguments
         var arguments = invokeStatic.getArguments();
 
-        // Special case for invokestatic to ioPlus.printResult
-        if (arguments != null && arguments.size() >= 3 && 
-            arguments.get(0) instanceof Operand && 
-            ((Operand)arguments.get(0)).getName().equals("ioPlus") &&
-            arguments.get(1) instanceof LiteralElement && 
-            ((LiteralElement)arguments.get(1)).getLiteral().replace("\"", "").equals("printResult")) {
-
-            // Get the variable to print (a or b)
-            Element arg = arguments.get(2);
-            if (arg instanceof Operand) {
-                Operand operand = (Operand) arg;
-                var reg = currentMethod.getVarTable().get(operand.getName()).getVirtualReg();
-
-                // Load the variable onto the stack
-                code.append("iload_" + reg + NL);
-
-                // Call ioPlus.printResult with an int argument
-                code.append("invokestatic ioPlus/printResult(I)V" + NL);
-
-                return code.toString();
-            }
-        }
-
-        // Default implementation for other cases
         // Always use ioPlus as the class name for static calls
         String className = "ioPlus";
 
@@ -870,12 +846,13 @@ public class JasminGenerator {
                 if (arg instanceof Operand) {
                     Operand operand = (Operand) arg;
                     var reg = currentMethod.getVarTable().get(operand.getName()).getVirtualReg();
-                    var loadResult = types.getLoadInstructionWithStackTracking(operand.getType(), reg, curStackSize, maxStackSize);
-                    curStackSize = loadResult.getCurStackSize();
-                    if (loadResult.getMaxStackSize() > maxStackSize) {
-                        maxStackSize = loadResult.getMaxStackSize();
+
+                    // Use simple iload_reg for integer arguments
+                    if (reg <= 3) {
+                        code.append("iload_" + reg + NL);
+                    } else {
+                        code.append("iload " + reg + NL);
                     }
-                    code.append(loadResult.getInstruction() + NL);
                 } else {
                     code.append(apply(arg));
                 }
