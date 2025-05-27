@@ -630,7 +630,19 @@ public class JasminGenerator {
         String className = "Test";
         if (arguments != null && !arguments.isEmpty()) {
             Element firstArg = arguments.get(0);
-            if (firstArg.getType() instanceof ClassType) {
+            if (firstArg instanceof Operand) {
+                Operand operand = (Operand) firstArg;
+                String name = operand.getName();
+
+                if (name.equals("this")) {
+                    className = "java/lang/Object";
+                } else if (name.contains(".")) {
+                    // Handle cases like "test.Test"
+                    className = name.substring(name.indexOf(".") + 1);
+                } else {
+                    className = name;
+                }
+            } else if (firstArg.getType() instanceof ClassType) {
                 className = ((ClassType) firstArg.getType()).getName();
             }
         }
@@ -843,7 +855,20 @@ public class JasminGenerator {
         String className = "Test";
         if (arguments != null && !arguments.isEmpty()) {
             Element firstArg = arguments.get(0);
-            if (firstArg.getType() instanceof ClassType) {
+            if (firstArg instanceof Operand) {
+                Operand operand = (Operand) firstArg;
+                String name = operand.getName();
+
+                if (name.equals("this")) {
+                    // If the first argument is "this", use the current class name
+                    className = ollirResult.getOllirClass().getClassName();
+                } else if (name.contains(".")) {
+                    // Handle cases like "test.Test"
+                    className = name.substring(name.indexOf(".") + 1);
+                } else {
+                    className = name;
+                }
+            } else if (firstArg.getType() instanceof ClassType) {
                 className = ((ClassType) firstArg.getType()).getName();
             }
         }
