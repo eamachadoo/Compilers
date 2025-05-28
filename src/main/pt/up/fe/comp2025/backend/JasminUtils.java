@@ -23,7 +23,7 @@ public class JasminUtils {
      * @param ollirType The OLLIR type string to convert
      * @return The corresponding Jasmin type descriptor
      */
-    public String convertOllirToJasminType(String ollirType) {
+    public static String convertOllirToJasminType(String ollirType) {
         String r = "";
         switch (ollirType) {
             case "INT32":
