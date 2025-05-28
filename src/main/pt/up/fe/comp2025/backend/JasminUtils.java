@@ -39,7 +39,13 @@ public class JasminUtils {
                 r = "Ljava/lang/String;";
                 break;
             default:
-                break;
+                String endAnswer = ollirType.substring(ollirType.length() - 2);
+                if ("[]".equals(endAnswer)) {
+                    r = "[" + convertOllirToJasminType(ollirType.substring(0, ollirType.length() - 2));
+                } else {
+                    r = "A";
+                }
+                break; // Move this inside the default case
         }
         return r;
     }

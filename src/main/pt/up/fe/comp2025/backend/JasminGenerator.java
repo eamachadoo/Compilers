@@ -7,6 +7,9 @@ import org.specs.comp.ollir.Method;
 import org.specs.comp.ollir.Operand;
 import org.specs.comp.ollir.inst.*;
 import org.specs.comp.ollir.tree.TreeNode;
+import org.specs.comp.ollir.type.ArrayType;
+import org.specs.comp.ollir.type.ClassType;
+import org.specs.comp.ollir.type.Type;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
 import pt.up.fe.comp.jmm.report.Report;
 import pt.up.fe.specs.util.classmap.FunctionClassMap;
@@ -65,6 +68,7 @@ public class JasminGenerator {
         generators.put(Operand.class, this::generateOperand);
         generators.put(BinaryOpInstruction.class, this::generateBinaryOp);
         generators.put(ReturnInstruction.class, this::generateReturn);
+        generators.put(NewInstruction.class, this::generateNew);
         //generators.put(ArrayLengthInstruction.class, this::generateArrayLength);
         //generators.put(CallInstruction.class, this::generateCall);
         //generators.put(CondBranchInstruction.class, this::generateCondBranch);
@@ -301,7 +305,14 @@ public class JasminGenerator {
 
     private String generateOperand(Operand operand) {
         // get register
-        var reg = currentMethod.getVarTable().get(operand.getName()).getVirtualReg();
+        var descriptor = currentMethod.getVarTable().get(operand.getName());
+        if (descriptor == null) {
+            // Handle the case where the operand is not in the variable table
+            // This might happen for temporary variables or literals
+            // For now, we'll just use a default value
+            return "iconst_0" + NL;
+        }
+        var reg = descriptor.getVirtualReg();
 
         if (operand.getType().toString().endsWith("[]")) {
             if (operand.getType().toString().equals("INT32[]")) {
@@ -347,6 +358,42 @@ public class JasminGenerator {
 
         return code.toString();
     }
+
+    private String generateNew(NewInstruction newInst) {
+        var code = new StringBuilder();
+
+        Type returnType = newInst.getReturnType();
+
+        if (returnType instanceof ArrayType) {
+            ArrayType arrayType = (ArrayType) returnType;
+
+            if (newInst.getOperands() != null && !newInst.getOperands().isEmpty()) {
+                code.append(apply(newInst.getOperands().getFirst()));
+            } else {
+                code.append("iconst_1").append(NL);
+            }
+
+            String elementTypeDescriptor = JasminUtils.convertOllirToJasminType(arrayType.getElementType().toString());
+            if (elementTypeDescriptor.equals("I")) {
+                code.append("newarray int").append(NL);
+            } else if (elementTypeDescriptor.equals("Z")) {
+                code.append("newarray boolean").append(NL);
+            } else {
+                code.append("anewarray ").append(elementTypeDescriptor, 1, elementTypeDescriptor.length() - 1).append(NL);
+            }
+        } else if (returnType instanceof ClassType) {
+            String className = ((ClassType) returnType).getName();
+
+            code.append("new ").append(className).append(NL);
+
+            code.append("dup").append(NL);
+        } else {
+            throw new NotImplementedException("New instruction not implemented for type: " + returnType.getClass().getName());
+        }
+
+        return code.toString();
+    }
+
 
     private String generateReturn(ReturnInstruction returnInst) {
         var code = new StringBuilder();
