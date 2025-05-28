@@ -5,11 +5,6 @@ import org.specs.comp.ollir.Element;
 import org.specs.comp.ollir.LiteralElement;
 import org.specs.comp.ollir.Method;
 import org.specs.comp.ollir.Operand;
-import org.specs.comp.ollir.OperationType;
-import org.specs.comp.ollir.type.ArrayType;
-import org.specs.comp.ollir.type.BuiltinType;
-import org.specs.comp.ollir.type.ClassType;
-import org.specs.comp.ollir.type.Type;
 import org.specs.comp.ollir.inst.*;
 import org.specs.comp.ollir.tree.TreeNode;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
@@ -17,13 +12,10 @@ import pt.up.fe.comp.jmm.report.Report;
 import pt.up.fe.specs.util.classmap.FunctionClassMap;
 import pt.up.fe.specs.util.exceptions.NotImplementedException;
 import pt.up.fe.specs.util.utilities.StringLines;
+import pt.up.fe.comp2025.backend.JasminUtils;
 
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -39,12 +31,15 @@ public class JasminGenerator {
     private final OllirResult ollirResult;
 
     List<Report> reports;
+    List<String> imports;
+    List<String> labels;
 
     String code;
 
     Method currentMethod;
 
     private int stackSize;
+    private int maxStackSize;
 
     private final JasminUtils types;
 
@@ -101,8 +96,6 @@ public class JasminGenerator {
     }
 
     public String build() {
-
-        // This way, build is idempotent
         if (code == null) {
             code = apply(ollirResult.getOllirClass());
         }
@@ -153,9 +146,12 @@ public class JasminGenerator {
 
 
     private String generateMethod(Method method) {
-        //System.out.println("STARTING METHOD " + method.getMethodName());
-        // set method
         currentMethod = method;
+        this.labels = new ArrayList<>();
+        this.stackSize = 0;
+        this.maxStackSize = 0;
+
+        String staticModifier = method.isStaticMethod() ? "static " : "";
 
         var code = new StringBuilder();
 
@@ -164,30 +160,55 @@ public class JasminGenerator {
 
         var methodName = method.getMethodName();
 
-        // TODO: Hardcoded param types and return type, needs to be expanded
-        var params = "I";
-        var returnType = "I";
+        var returnType = method.getReturnType();
+        var jasminReturnType = JasminUtils.convertOllirToJasminType(returnType.toString());
+
+        var params = method.getParams().stream()
+                .map(param -> JasminUtils.convertOllirToJasminType(param.getType().toString()))
+                .collect(Collectors.joining("", "", ""));
 
         code.append("\n.method ").append(modifier)
-                .append(methodName)
-                .append("(" + params + ")" + returnType).append(NL);
+                .append(staticModifier)
+                .append(methodName).append("(").append(params).append(")").append(jasminReturnType).append(NL);
 
-        // Add limits
-        code.append(TAB).append(".limit stack 99").append(NL);
-        code.append(TAB).append(".limit locals 99").append(NL);
-
+        StringBuilder bodyCode = new StringBuilder();
         for (var inst : method.getInstructions()) {
             var instCode = StringLines.getLines(apply(inst)).stream()
                     .collect(Collectors.joining(NL + TAB, TAB, NL));
-
-            code.append(instCode);
+            bodyCode.append(instCode);
         }
+
+        int limitStackValue = Math.max(this.maxStackSize, 3);
+        code.append(TAB).append(".limit stack ").append(limitStackValue).append(NL);
+
+        int limitLocals = method.getVarTable().size();
+
+        for (var argument : method.getParams()) {
+            int ind1 = argument.toString().indexOf(" ");
+            int ind2 = argument.toString().indexOf(".");
+            if (ind1 >= 0 && ind2 > ind1) {
+                String name = argument.toString().substring(ind1+1, ind2);
+                if (method.getVarTable().get(name) == null) {
+                    limitLocals++;
+                }
+            }
+        }
+
+        if (!method.isStaticMethod() && !method.getMethodName().equals("main")) {
+            if (method.getVarTable().get("this") == null) {
+                limitLocals++;
+            }
+        }
+
+        limitLocals = Math.max(limitLocals, 1);
+
+        code.append(TAB).append(".limit locals ").append(limitLocals).append(NL);
+
+        code.append(bodyCode);
 
         code.append(".end method\n");
 
-        // unset method
         currentMethod = null;
-        //System.out.println("ENDING METHOD " + method.getMethodName());
         return code.toString();
     }
 
@@ -221,6 +242,22 @@ public class JasminGenerator {
     }
 
     private String generateLiteral(LiteralElement literal) {
+        this.stackSize++;
+        if (this.stackSize > this.maxStackSize) {
+            this.maxStackSize = this.stackSize;
+        }
+
+        int value = Integer.parseInt(literal.getLiteral());
+        if (value >= 0 && value <= 5) {
+            return "iconst_" + literal.getLiteral() + NL;
+        } else if (value == -1) {
+            return "iconst_m1" + NL;
+        } else if (value >= Byte.MIN_VALUE && value <= Byte.MAX_VALUE) {
+            return "bipush " + literal.getLiteral() + NL;
+        } else if (value >= Short.MIN_VALUE && value <= Short.MAX_VALUE) {
+            return "sipush " + literal.getLiteral() + NL;
+        }
+
         return "ldc " + literal.getLiteral() + NL;
     }
 
