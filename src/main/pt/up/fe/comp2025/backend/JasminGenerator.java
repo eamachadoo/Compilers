@@ -15,7 +15,6 @@ import pt.up.fe.comp.jmm.report.Report;
 import pt.up.fe.specs.util.classmap.FunctionClassMap;
 import pt.up.fe.specs.util.exceptions.NotImplementedException;
 import pt.up.fe.specs.util.utilities.StringLines;
-import pt.up.fe.comp2025.backend.JasminUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -74,14 +73,14 @@ public class JasminGenerator {
         //generators.put(CondBranchInstruction.class, this::generateCondBranch);
         //generators.put(FieldInstruction.class, this::generateField);
         //generators.put(GetFieldInstruction.class, this::generateGetField);
-        //generators.put(GotoInstruction.class, this::generateGoto);
+        generators.put(GotoInstruction.class, this::generateGoto);
         //generators.put(InvokeSpecialInstruction.class, this::generateInvokeSpecial);
         //generators.put(InvokeStaticInstruction.class, this::generateInvokeStatic);
         //generators.put(InvokeVirtualInstruction.class, this::generateInvokeVirtual);
         //generators.put(OpCondInstruction.class, this::generateOpCond);
         //generators.put(OpInstruction.class, this::generateOp);
         //generators.put(PutFieldInstruction.class, this::generatePutField);
-        //generators.put(SingleOpCondInstruction.class, this::generateSingleOpCond);
+        generators.put(SingleOpCondInstruction.class, this::generateSingleOpCond);
         //generators.put(UnaryOpInstruction.class, this::generateUnaryOp);
     }
 
@@ -390,6 +389,46 @@ public class JasminGenerator {
         } else {
             throw new NotImplementedException("New instruction not implemented for type: " + returnType.getClass().getName());
         }
+
+        return code.toString();
+    }
+
+    private String generateSingleOpCond(SingleOpCondInstruction singleOpCond) {
+        var code = new StringBuilder();
+
+        if (singleOpCond.getCondition().getInstType().toString().equals("NOPER")) {
+            var operands = singleOpCond.getOperands();
+            for (var op : operands) {
+                if (op.getClass().toString().equals("class org.specs.comp.ollir.LiteralElement")) {
+                    code.append(apply(op));
+                } else {
+                    var operand = (Operand) op;
+                    var reg = currentMethod.getVarTable().get(operand.getName()).getVirtualReg();
+                    code.append(loader("i", reg)).append(NL);
+                }
+            }
+
+            if (this.binaryOpS == null) {
+                code.append("ifne");
+            } else {
+                code.append(this.binaryOpS);
+            }
+
+            this.binaryOpS = null;
+            stackSize--;
+        }
+
+        code.append(" ").append(singleOpCond.getLabel()).append(NL);
+        this.labels.add(singleOpCond.getLabel());
+
+        return code.toString();
+    }
+
+    private String generateGoto(GotoInstruction gotoInst) {
+        var code = new StringBuilder();
+
+        code.append("goto ").append(gotoInst.getLabel()).append(NL);
+        this.labels.add(gotoInst.getLabel());
 
         return code.toString();
     }
