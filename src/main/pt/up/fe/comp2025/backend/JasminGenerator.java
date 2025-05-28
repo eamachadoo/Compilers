@@ -184,10 +184,10 @@ public class JasminGenerator {
         int limitLocals = method.getVarTable().size();
 
         for (var argument : method.getParams()) {
-            int ind1 = argument.toString().indexOf(" ");
-            int ind2 = argument.toString().indexOf(".");
-            if (ind1 >= 0 && ind2 > ind1) {
-                String name = argument.toString().substring(ind1+1, ind2);
+            int index1 = argument.toString().indexOf(" ");
+            int index2 = argument.toString().indexOf(".");
+            if (index1 >= 0 && index2 > index1) {
+                String name = argument.toString().substring(index1+1, index2);
                 if (method.getVarTable().get(name) == null) {
                     limitLocals++;
                 }
@@ -200,8 +200,6 @@ public class JasminGenerator {
             }
         }
 
-        limitLocals = Math.max(limitLocals, 1);
-
         code.append(TAB).append(".limit locals ").append(limitLocals).append(NL);
 
         code.append(bodyCode);
@@ -210,6 +208,19 @@ public class JasminGenerator {
 
         currentMethod = null;
         return code.toString();
+    }
+
+    private String loader(String type, int reg) {
+        this.stackSize++;
+        if (this.stackSize > this.maxStackSize) {
+            this.maxStackSize = this.stackSize;
+        }
+        return type + "load " + reg;
+    }
+
+    private String storer(String type, int reg) {
+        this.stackSize--;
+        return type + "store " + reg;
     }
 
     private String generateAssign(AssignInstruction assign) {
@@ -221,24 +232,49 @@ public class JasminGenerator {
         // store value in the stack in destination
         var lhs = assign.getDest();
 
-        if (!(lhs instanceof Operand)) {
+        if (!(lhs instanceof Operand operand)) {
             throw new NotImplementedException(lhs.getClass());
         }
 
-        var operand = (Operand) lhs;
-
         // get register
-        var reg = currentMethod.getVarTable().get(operand.getName());
-
-
-        // TODO: Hardcoded for int type, needs to be expanded
-        code.append("istore ").append(reg.getVirtualReg()).append(NL);
+        var reg = currentMethod.getVarTable().get(operand.getName()).getVirtualReg();
+        if(!operand.getChildren().isEmpty()){
+            code.append(loader("a", reg)).append(NL);
+            if(operand.getChildren().getFirst().getClass().toString().equals("class org.specs.comp.ollir.LiteralElement")){
+                code.append(apply(operand.getChildren().getFirst()));
+            }
+            else{
+                var ind = (Operand) operand.getChildren().getFirst();
+                var reg2 = currentMethod.getVarTable().get(ind.getName()).getVirtualReg();
+                code.append(loader("i",reg2)+NL);
+            }
+            code.append(apply(assign.getRhs()));
+            code.append("iastore"+NL);
+            this.stackSize = this.stackSize-3;
+        }
+        else{
+            code.append(apply(assign.getRhs()));
+            if(operand.getType().toString().endsWith("[]")){
+                if (operand.getType().toString().equals("INT32[]")){
+                    code.append(storer("a", reg)).append(NL);
+                }
+                if (operand.getType().toString().equals("BOOLEAN[]")){
+                    code.append(storer("a", reg)).append(NL);
+                }
+            }
+            else if (operand.getType().toString().equals("INT32") ||operand.getType().toString().equals("BOOLEAN")){
+                code.append(storer("i", reg)).append(NL);
+            }
+            else if(!assign.getRhs().toString().contains(" NEW ")) {
+                code.append(storer("a", reg)).append(NL);
+            }
+        }
 
         return code.toString();
     }
 
     private String generateSingleOp(SingleOpInstruction singleOp) {
-        return apply(singleOp.getSingleOperand());
+        return generators.apply(singleOp.getSingleOperand());
     }
 
     private String generateLiteral(LiteralElement literal) {
@@ -263,10 +299,21 @@ public class JasminGenerator {
 
     private String generateOperand(Operand operand) {
         // get register
-        var reg = currentMethod.getVarTable().get(operand.getName());
+        var reg = currentMethod.getVarTable().get(operand.getName()).getVirtualReg();
 
-        // TODO: Hardcoded for int type, needs to be expanded
-        return "iload " + reg.getVirtualReg() + NL;
+        if (operand.getType().toString().endsWith("[]")) {
+            if (operand.getType().toString().equals("INT32[]")) {
+                return loader("a", reg) + NL;
+            } else if (operand.getType().toString().equals("BOOLEAN[]")) {
+                return loader("a", reg) + NL;
+            }
+        } else if (operand.getType().toString().equals("INT32") || operand.getType().toString().equals("BOOLEAN")) {
+            return loader("i", reg) + NL;
+        } else {
+            return loader("a", reg) + NL;
+        }
+
+        return "";
     }
 
     private String generateBinaryOp(BinaryOpInstruction binaryOp) {
@@ -308,6 +355,3 @@ public class JasminGenerator {
         return code.toString();
     }
 }
-
-
-
