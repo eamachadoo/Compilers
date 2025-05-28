@@ -68,6 +68,20 @@ public class JasminGenerator {
         generators.put(Operand.class, this::generateOperand);
         generators.put(BinaryOpInstruction.class, this::generateBinaryOp);
         generators.put(ReturnInstruction.class, this::generateReturn);
+        //generators.put(ArrayLengthInstruction.class, this::generateArrayLength);
+        //generators.put(CallInstruction.class, this::generateCall);
+        //generators.put(CondBranchInstruction.class, this::generateCondBranch);
+        //generators.put(FieldInstruction.class, this::generateField);
+        //generators.put(GetFieldInstruction.class, this::generateGetField);
+        //generators.put(GotoInstruction.class, this::generateGoto);
+        //generators.put(InvokeSpecialInstruction.class, this::generateInvokeSpecial);
+        //generators.put(InvokeStaticInstruction.class, this::generateInvokeStatic);
+        //generators.put(InvokeVirtualInstruction.class, this::generateInvokeVirtual);
+        //generators.put(OpCondInstruction.class, this::generateOpCond);
+        //generators.put(OpInstruction.class, this::generateOp);
+        //generators.put(PutFieldInstruction.class, this::generatePutField);
+        //generators.put(SingleOpCondInstruction.class, this::generateSingleOpCond);
+        //generators.put(UnaryOpInstruction.class, this::generateUnaryOp);
     }
 
     private String apply(TreeNode node) {
