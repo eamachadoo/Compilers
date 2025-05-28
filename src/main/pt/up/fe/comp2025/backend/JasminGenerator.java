@@ -376,7 +376,7 @@ public class JasminGenerator {
                 this.binaryOpS = "ifge";
                 break;
             case GTH:
-                this.binaryOpS = "ifeq";
+                this.binaryOpS = "ifgt";
                 break;
 
             default:
@@ -420,36 +420,35 @@ public class JasminGenerator {
         return code.toString();
     }
 
-    private String generateSingleOpCond(SingleOpCondInstruction singleOpCond) {
-        var code = new StringBuilder();
+    private String generateSingleOpCond(SingleOpCondInstruction cond) {
+        StringBuilder code = new StringBuilder();
 
-        if (singleOpCond.getCondition().getInstType().toString().equals("NOPER")) {
-            var operands = singleOpCond.getOperands();
-            for (var op : operands) {
-                if (op.getClass().toString().equals("class org.specs.comp.ollir.LiteralElement")) {
-                    code.append(apply(op));
-                } else {
-                    var operand = (Operand) op;
-                    var reg = currentMethod.getVarTable().get(operand.getName()).getVirtualReg();
-                    code.append(loader("i", reg)).append(NL);
-                }
-            }
-
-            if (this.binaryOpS == null) {
-                code.append("ifne");
+        for (Element op : cond.getOperands()) {
+            if (op instanceof LiteralElement) {
+                code.append(apply(op));
             } else {
-                code.append(this.binaryOpS);
+                Operand v = (Operand) op;
+                int r = currentMethod.getVarTable().get(v.getName()).getVirtualReg();
+                code.append(loader("i", r)).append(NL);
             }
-
-            this.binaryOpS = null;
-            stackSize--;
         }
 
-        code.append(" ").append(singleOpCond.getLabel()).append(NL);
-        this.labels.add(singleOpCond.getLabel());
+        if (binaryOpS != null) {
+            code.append("isub").append(NL);      // compute left–right
+            code.append(binaryOpS);              // e.g. "iflt", "ifle", ...
+        } else {
+            code.append("ifne");
+        }
+
+        code.append(" ").append(cond.getLabel()).append(NL);
+        labels.add(cond.getLabel());
+
+        stackSize -= 1;
+        binaryOpS = null;
 
         return code.toString();
     }
+
 
     private String generateGoto(GotoInstruction gotoInst) {
         var code = new StringBuilder();
