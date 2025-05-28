@@ -84,7 +84,7 @@ classDecl
     ;
 
 varDecl
-    : type name=ID (EQUAL expr)? SEMICOLON
+    : type SPIRAL? name=ID (EQUAL expr)? SEMICOLON
     ;
 
 type
@@ -101,7 +101,7 @@ methodDecl locals[boolean isPublic=false, boolean isStatic=false]
     ;
 
 param
-    : type SPIRAL? name=ID                         #ParamWithOptionalVarargs
+    : type SPIRAL? name=ID
     ;
 
 stmt
