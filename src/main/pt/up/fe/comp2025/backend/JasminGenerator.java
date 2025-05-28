@@ -156,7 +156,7 @@ public class JasminGenerator {
         this.stackSize = 0;
         this.maxStackSize = 0;
 
-        String staticModifier = method.isStaticMethod() ? "static " : "";
+        var staticModifier = method.isStaticMethod() ? "static " : "";
 
         var code = new StringBuilder();
 
@@ -178,22 +178,21 @@ public class JasminGenerator {
 
         var bodyCode = new StringBuilder();
         for (var inst : method.getInstructions()) {
-            if(this.labels.isEmpty()){}
-            else{
+            if (!this.labels.isEmpty()) {
                 for (int i= 0; i < this.labels.size(); i++){
                     if(method.getLabels().get(this.labels.get(i)).equals(inst)){
-                        bodyCode.append(this.labels.get(i)+" :"+NL);
+                        bodyCode.append(this.labels.get(i)).append(" :").append(NL);
                         this.labels.remove(i);
                     }
                 }
             }
 
-            var instCode = StringLines.getLines(generators.apply(inst)).stream()
+            var instCode = StringLines.getLines(apply(inst)).stream()
                     .collect(Collectors.joining(NL + TAB, TAB, NL));
             bodyCode.append(instCode);
         }
 
-        int limitStackValue = Math.max(this.maxStackSize, 3);
+        int limitStackValue = this.maxStackSize;
         code.append(TAB).append(".limit stack ").append(limitStackValue).append(NL);
 
         int limitLocals = method.getVarTable().size();
@@ -230,19 +229,24 @@ public class JasminGenerator {
         if (this.stackSize > this.maxStackSize) {
             this.maxStackSize = this.stackSize;
         }
-        return type + "load " + reg;
+        if (reg < 4) {
+            return type + "load_" + reg;
+        } else {
+            return type + "load " +reg;
+        }
     }
 
     private String storer(String type, int reg) {
         this.stackSize--;
-        return type + "store " + reg;
+        if (reg < 4) {
+            return type + "store_" + reg;
+        } else {
+            return type + "store " + reg;
+        }
     }
 
     private String generateAssign(AssignInstruction assign) {
         var code = new StringBuilder();
-
-        // generate code for loading what's on the right
-        code.append(apply(assign.getRhs()));
 
         // store value in the stack in destination
         var lhs = assign.getDest();
@@ -261,7 +265,7 @@ public class JasminGenerator {
             else{
                 var ind = (Operand) operand.getChildren().getFirst();
                 var reg2 = currentMethod.getVarTable().get(ind.getName()).getVirtualReg();
-                code.append(loader("i",reg2)+NL);
+                code.append(loader("i", reg2)).append(NL);
             }
             code.append(apply(assign.getRhs()));
             code.append("iastore"+NL);
@@ -289,7 +293,7 @@ public class JasminGenerator {
     }
 
     private String generateSingleOp(SingleOpInstruction singleOp) {
-        return generators.apply(singleOp.getSingleOperand());
+        return apply(singleOp.getSingleOperand());
     }
 
     private String generateLiteral(LiteralElement literal) {
@@ -340,31 +344,44 @@ public class JasminGenerator {
 
     private String generateBinaryOp(BinaryOpInstruction binaryOp) {
         var code = new StringBuilder();
-
-        // load values on the left and on the right
         code.append(generators.apply(binaryOp.getLeftOperand()));
         code.append(generators.apply(binaryOp.getRightOperand()));
-
         this.stackSize--;
-        String typePrefix = "i";
+        switch (binaryOp.getOperation().getOpType()){
+            case ADD :
+                code.append("iadd").append(NL);
+                break;
+            case SUB :
+                code.append("isub").append(NL);
+                break;
+            case MUL :
+                code.append("imul").append(NL);
+                break;
+            case DIV :
+                code.append("idiv").append(NL);
+                break;
+            case OR :
+                code.append("ior").append(NL);
+                break;
+            case ANDB:
+                code.append("iand").append(NL);
+                break;
+            case LTH:
+                this.binaryOpS = "iflt";
+                break;
+            case LTE:
+                this.binaryOpS = "ifle";
+                break;
+            case GTE:
+                this.binaryOpS = "ifge";
+                break;
+            case GTH:
+                this.binaryOpS = "ifeq";
+                break;
 
-        // apply operation
-        var op = switch (binaryOp.getOperation().getOpType()) {
-            case ADD -> "add";
-            case MUL -> "mul";
-            case SUB -> "sub";
-            case DIV -> "div";
-            case OR -> "or";
-            case ANDB -> "and";
-            case LTH -> this.binaryOpS = "iflt";
-            case GTH -> this.binaryOpS = "ifeq";
-            case LTE -> this.binaryOpS = "ifle";
-            case GTE -> this.binaryOpS = "ifge";
-            default -> throw new NotImplementedException(binaryOp.getOperation().getOpType());
-        };
-
-        code.append(typePrefix).append(op).append(NL);
-
+            default:
+                throw new NotImplementedException(binaryOp.getOperation().getOpType());
+        }
         return code.toString();
     }
 
@@ -487,12 +504,10 @@ public class JasminGenerator {
             code.append("return");
         } else {
             Element operand = returnInst.getOperand().get();
-            code.append(generators.apply(operand));
+            code.append(apply(operand));
             code.append("ireturn");
             this.stackSize--;
         }
-
-        code.append(NL);
 
         return code.toString();
     }
