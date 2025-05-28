@@ -41,6 +41,8 @@ public class JasminGenerator {
     private int stackSize;
     private int maxStackSize;
 
+    String binaryOpS = null;
+
     private final JasminUtils types;
 
     private final FunctionClassMap<TreeNode, String> generators;
@@ -320,20 +322,28 @@ public class JasminGenerator {
         var code = new StringBuilder();
 
         // load values on the left and on the right
-        code.append(apply(binaryOp.getLeftOperand()));
-        code.append(apply(binaryOp.getRightOperand()));
+        code.append(generators.apply(binaryOp.getLeftOperand()));
+        code.append(generators.apply(binaryOp.getRightOperand()));
 
-        // TODO: Hardcoded for int type, needs to be expanded
-        var typePrefix = "i";
+        this.stackSize--;
+        String typePrefix = "i";
 
         // apply operation
         var op = switch (binaryOp.getOperation().getOpType()) {
             case ADD -> "add";
             case MUL -> "mul";
+            case SUB -> "sub";
+            case DIV -> "div";
+            case OR -> "or";
+            case ANDB -> "and";
+            case LTH -> this.binaryOpS = "iflt";
+            case GTH -> this.binaryOpS = "ifeq";
+            case LTE -> this.binaryOpS = "ifle";
+            case GTE -> this.binaryOpS = "ifge";
             default -> throw new NotImplementedException(binaryOp.getOperation().getOpType());
         };
 
-        code.append(typePrefix + op).append(NL);
+        code.append(typePrefix).append(op).append(NL);
 
         return code.toString();
     }
