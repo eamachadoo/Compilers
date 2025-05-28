@@ -75,7 +75,7 @@ public class JasminGenerator {
         //generators.put(GetFieldInstruction.class, this::generateGetField);
         generators.put(GotoInstruction.class, this::generateGoto);
         //generators.put(InvokeSpecialInstruction.class, this::generateInvokeSpecial);
-        //generators.put(InvokeStaticInstruction.class, this::generateInvokeStatic);
+        generators.put(InvokeStaticInstruction.class, this::generateInvokeStatic);
         //generators.put(InvokeVirtualInstruction.class, this::generateInvokeVirtual);
         //generators.put(OpCondInstruction.class, this::generateOpCond);
         //generators.put(OpInstruction.class, this::generateOp);
@@ -176,9 +176,19 @@ public class JasminGenerator {
                 .append(staticModifier)
                 .append(methodName).append("(").append(params).append(")").append(jasminReturnType).append(NL);
 
-        StringBuilder bodyCode = new StringBuilder();
+        var bodyCode = new StringBuilder();
         for (var inst : method.getInstructions()) {
-            var instCode = StringLines.getLines(apply(inst)).stream()
+            if(this.labels.isEmpty()){}
+            else{
+                for (int i= 0; i < this.labels.size(); i++){
+                    if(method.getLabels().get(this.labels.get(i)).equals(inst)){
+                        bodyCode.append(this.labels.get(i)+" :"+NL);
+                        this.labels.remove(i);
+                    }
+                }
+            }
+
+            var instCode = StringLines.getLines(generators.apply(inst)).stream()
                     .collect(Collectors.joining(NL + TAB, TAB, NL));
             bodyCode.append(instCode);
         }
@@ -429,6 +439,42 @@ public class JasminGenerator {
 
         code.append("goto ").append(gotoInst.getLabel()).append(NL);
         this.labels.add(gotoInst.getLabel());
+
+        return code.toString();
+    }
+
+    private String generateInvokeStatic(InvokeStaticInstruction invokeStatic) {
+        var code = new StringBuilder();
+
+        var operands = invokeStatic.getOperands();
+
+        var className = ((Operand) operands.get(0)).getName();
+        var methodName = ((LiteralElement) operands.get(1)).getLiteral().replace("\"", "");
+
+        for (int i = 2; i < operands.size(); i++) {
+            code.append(apply(operands.get(i)));
+        }
+
+        code.append("invokestatic ").append(className).append("/").append(methodName).append("(");
+
+        var params = operands.stream()
+                .skip(2)
+                .map(param -> JasminUtils.convertOllirToJasminType(param.getType().toString()))
+                .collect(Collectors.joining("", "", ""));
+
+        code.append(params).append(")");
+
+        var returnType = JasminUtils.convertOllirToJasminType(invokeStatic.getReturnType().toString());
+        code.append(returnType).append(NL);
+
+        if (!returnType.equals("V")) {
+            this.stackSize--;
+            if (returnType.equals("I") || returnType.equals("Z")) {
+                this.stackSize++;
+            } else {
+                this.stackSize += 2;
+            }
+        }
 
         return code.toString();
     }
