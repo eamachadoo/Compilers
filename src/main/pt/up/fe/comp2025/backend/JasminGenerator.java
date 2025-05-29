@@ -78,31 +78,24 @@ public class JasminGenerator {
         generators.put(InvokeVirtualInstruction.class, this::generateInvokeVirtual);
         generators.put(SingleOpCondInstruction.class, this::generateSingleOpCond);
         generators.put(CallInstruction.class, this::generateCall);
+        generators.put(UnaryOpInstruction.class, this::generateUnaryOp);
         //generators.put(ArrayLengthInstruction.class, this::generateArrayLength);
         //generators.put(FieldInstruction.class, this::generateField);
         //generators.put(GetFieldInstruction.class, this::generateGetField);
         //generators.put(OpInstruction.class, this::generateOp);
         //generators.put(PutFieldInstruction.class, this::generatePutField);
-        //generators.put(UnaryOpInstruction.class, this::generateUnaryOp);
     }
 
     private String apply(TreeNode node) {
-        var code = new StringBuilder();
-
-        code.append(generators.apply(node));
-
-        return code.toString();
+        return generators.apply(node);
     }
-
 
     public List<Report> getReports() {
         return reports;
     }
 
     public String build() {
-        if (code == null) {
-            code = apply(ollirResult.getOllirClass());
-        }
+        if (code == null) code = apply(ollirResult.getOllirClass());
 
         return code;
     }
@@ -801,6 +794,27 @@ private String generateInvokeSpecial(InvokeSpecialInstruction invokeSpecial) {
         }
 
         return className;
+    }
+
+    private String generateUnaryOp(UnaryOpInstruction unaryOp) {
+        var answer = new StringBuilder();
+        if(unaryOp.getOperand().getClass().toString().equals("class org.specs.comp.ollir.LiteralElement")){
+            answer.append(generators.apply(unaryOp.getOperand()));
+            answer.append("iconst_1"+NL);
+        }
+        else{
+            var op = (Operand) unaryOp.getOperand();
+            var reg = currentMethod.getVarTable().get(op.getName()).getVirtualReg();
+            answer.append(loader("i",reg)+NL);
+            answer.append("iconst_1"+NL);
+        }
+        this.stackSize = this.stackSize+1;
+        if(this.stackSize>this.maxStackSize){
+            this.maxStackSize=this.stackSize;
+        }
+        answer.append("ixor"+NL);
+        this.stackSize = this.stackSize-1;
+        return answer.toString();
     }
 
 
