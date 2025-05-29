@@ -79,11 +79,11 @@ public class JasminGenerator {
         generators.put(SingleOpCondInstruction.class, this::generateSingleOpCond);
         generators.put(CallInstruction.class, this::generateCall);
         generators.put(UnaryOpInstruction.class, this::generateUnaryOp);
+        generators.put(PutFieldInstruction.class, this::generatePutField);
+        generators.put(GetFieldInstruction.class, this::generateGetField);
         //generators.put(ArrayLengthInstruction.class, this::generateArrayLength);
         //generators.put(FieldInstruction.class, this::generateField);
-        //generators.put(GetFieldInstruction.class, this::generateGetField);
         //generators.put(OpInstruction.class, this::generateOp);
-        //generators.put(PutFieldInstruction.class, this::generatePutField);
     }
 
     private String apply(TreeNode node) {
@@ -131,9 +131,9 @@ public class JasminGenerator {
 
         String defaultConstructor =
                 ";default constructor" + NL +
-                ".method" + SPACE +
-                "public <init>()V" + NL +
-                TAB + SPACE + "aload_0" + NL;
+                        ".method" + SPACE +
+                        "public <init>()V" + NL +
+                        TAB + SPACE + "aload_0" + NL;
 
         defaultConstructor += TAB + " invokespecial " + superClass + "/<init>()V" + NL;
         defaultConstructor +=
@@ -496,7 +496,7 @@ public class JasminGenerator {
         return code.toString();
     }
 
-private String generateInvokeSpecial(InvokeSpecialInstruction invokeSpecial) {
+    private String generateInvokeSpecial(InvokeSpecialInstruction invokeSpecial) {
         var code = new StringBuilder();
 
         var operands = invokeSpecial.getOperands();
@@ -618,7 +618,7 @@ private String generateInvokeSpecial(InvokeSpecialInstruction invokeSpecial) {
 
     private String generateCall(CallInstruction callInstruction) {
         var answer = new StringBuilder();
-        var invoker = callInstruction.getInvocationKind();
+        var invoker = callInstruction.getInvocationKind().toUpperCase();
 
         if(invoker.equals("NEW")){
             var args = callInstruction.getOperands();
@@ -817,6 +817,31 @@ private String generateInvokeSpecial(InvokeSpecialInstruction invokeSpecial) {
         return answer.toString();
     }
 
+    private String generatePutField(PutFieldInstruction putFieldInstruction) {
+
+        StringBuilder putCode = new StringBuilder();
+        putCode.append("bipush ");
+        putCode.append(JasminUtils.getInt(putFieldInstruction.getValue())+NL);
+        putCode.append("putfield ");
+        String fullClassName = classImport(JasminUtils.getFuncObj(putFieldInstruction.getOperands().getFirst().toString()));
+        putCode.append(fullClassName + "/");
+        putCode.append(putFieldInstruction.getField().getName() + SPACE + JasminUtils.convertOllirToJasminType(putFieldInstruction.getField().getType().toString())+NL);
+        putCode.append("aload_0"+NL);
+        this.stackSize++;
+        if(this.stackSize>this.maxStackSize){
+            this.maxStackSize=this.stackSize;
+        }
+
+
+        return putCode.toString();
+    }
+
+    private String generateGetField(GetFieldInstruction getFieldInstruction) {
+        String putCode = "getfield" + SPACE +
+                JasminUtils.getFuncObj(getFieldInstruction.getOperands().getFirst().toString()) + "/" +
+                getFieldInstruction.getField().getName() + SPACE + JasminUtils.convertOllirToJasminType(getFieldInstruction.getField().getType().toString()) + NL;
+        return putCode;
+    }
 
     private String generateReturn(ReturnInstruction returnInst) {
         var code = new StringBuilder();
