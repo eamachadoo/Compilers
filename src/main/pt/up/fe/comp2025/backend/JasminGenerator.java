@@ -710,10 +710,17 @@ public class JasminGenerator {
 
     private String generateArrayLength(ArrayLengthInstruction arrayLengthInst) {
         var code = new StringBuilder();
-        var op = (Operand) arrayLengthInst.getOperands().getFirst();
-        var reg = currentMethod.getVarTable().get(op.getName()).getVirtualReg();
+        var caller = arrayLengthInst.getCaller();
 
-        code.append(loader("a", reg)).append(NL);
+        if (caller instanceof Operand operand) {
+            var reg = currentMethod.getVarTable().get(operand.getName()).getVirtualReg();
+            code.append(loader("a", reg)).append(NL);
+        } else if (caller instanceof LiteralElement) {
+            code.append(generators.apply(caller));
+        } else {
+            throw new NotImplementedException("Unsupported caller type: " + caller.getClass().getName());
+        }
+
         code.append("arraylength").append(NL);
 
         return code.toString();
