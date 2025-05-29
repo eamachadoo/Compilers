@@ -546,39 +546,25 @@ public class JasminGenerator {
         return putCode;
     }
 
-    private String generateNew(NewInstruction newInst) {
-        var code = new StringBuilder();
-
-        Type returnType = newInst.getReturnType();
-
-        if (returnType instanceof ArrayType) {
-            ArrayType arrayType = (ArrayType) returnType;
-
-            if (newInst.getOperands() != null && !newInst.getOperands().isEmpty()) {
-                code.append(apply(newInst.getOperands().getFirst()));
-            } else {
-                code.append("iconst_1").append(NL);
+    private String generateNew(CallInstruction callInstruction) {
+        StringBuilder answer = new StringBuilder();
+        // NEW invocation
+        var args = callInstruction.getOperands();
+        if (callInstruction.getCaller().toString().contains("array.<no type>")
+                && args.get(1).getType().toString().equals("INT32")) {
+            for (var x : args) {
+                if (x.equals(callInstruction.getCaller())) continue;
+                if (x instanceof LiteralElement) {
+                    answer.append(generators.apply(x));
+                } else {
+                    Operand op = (Operand) x;
+                    int reg = currentMethod.getVarTable().get(op.getName()).getVirtualReg();
+                    answer.append(loader("i", reg)).append(NL);
+                }
             }
-
-            String elementTypeDescriptor = JasminUtils.convertOllirToJasminType(arrayType.getElementType().toString());
-            if (elementTypeDescriptor.equals("I")) {
-                code.append("newarray int").append(NL);
-            } else if (elementTypeDescriptor.equals("Z")) {
-                code.append("newarray boolean").append(NL);
-            } else {
-                code.append("anewarray ").append(elementTypeDescriptor, 1, elementTypeDescriptor.length() - 1).append(NL);
-            }
-        } else if (returnType instanceof ClassType) {
-            String className = ((ClassType) returnType).getName();
-
-            code.append("new ").append(className).append(NL);
-
-            code.append("dup").append(NL);
-        } else {
-            throw new NotImplementedException("New instruction not implemented for type: " + returnType.getClass().getName());
+            answer.append("newarray int").append(NL);
         }
-
-        return code.toString();
+        return answer.toString();
     }
 
     private String generateInvokeStatic(InvokeStaticInstruction invokeStatic) {
@@ -620,70 +606,103 @@ public class JasminGenerator {
     private String generateInvokeSpecial(InvokeSpecialInstruction invokeSpecial) {
         var code = new StringBuilder();
 
-        var operands = invokeSpecial.getOperands();
+        var caller = invokeSpecial.getCaller().toString();
 
-        var className = ((Operand) operands.get(0)).getName();
-        var methodName = ((LiteralElement) operands.get(1)).getLiteral().replace("\"", "");
+        int i = caller.indexOf("(");
+        int j = caller.indexOf(")");
 
-        for (int i = 2; i < operands.size(); i++) {
-            code.append(apply(operands.get(i)));
-        }
+        var callerName = caller.substring(i + 1, j);
 
-        code.append("invokespecial ").append(className).append("/").append(methodName).append("(");
-
-        var params = operands.stream()
-                .skip(2)
-                .map(param -> JasminUtils.convertOllirToJasminType(param.getType().toString()))
-                .collect(Collectors.joining("", "", ""));
-
-        code.append(params).append(")");
-
-        var returnType = JasminUtils.convertOllirToJasminType(invokeSpecial.getReturnType().toString());
-        code.append(returnType).append(NL);
-
-        if (!returnType.equals("V")) {
-            this.stackSize--;
-            if (returnType.equals("I") || returnType.equals("Z")) {
-                this.stackSize++;
-            } else {
-                this.stackSize += 2;
+        for (var ii : this.imports) {
+            if (ii.contains(".")) {
+                var integer = ii.lastIndexOf(".");
+                var substring = ii.substring(integer + 1);
+                if (substring.equals(callerName)) {
+                    callerName = ii;
+                    callerName = callerName.replace(".", "/");
+                }
             }
         }
 
+        code.append("new ").append(callerName).append(NL);
+        code.append("dup").append(NL);
+
+        this.stackSize += 2;
+        if (this.stackSize > this.maxStackSize) {
+            this.maxStackSize = this.stackSize;
+        }
+
+        code.append("invokespecial ").append(callerName).append("/<init>()V").append(NL);
+
+        var operands = (Operand) invokeSpecial.getOperands().getFirst();
+        var reg = currentMethod.getVarTable().get(operands.getName()).getVirtualReg();
+
+        code.append(storer("a", reg)).append(NL);
         return code.toString();
     }
 
     private String generateInvokeVirtual(InvokeVirtualInstruction invokeVirtual) {
         var code = new StringBuilder();
 
-        var operands = invokeVirtual.getOperands();
-
-        var className = ((Operand) operands.get(0)).getName();
-        var methodName = ((LiteralElement) operands.get(1)).getLiteral().replace("\"", "");
-
-        for (int i = 2; i < operands.size(); i++) {
-            code.append(apply(operands.get(i)));
+        var caller = invokeVirtual.getCaller();
+        if (caller instanceof Operand operand) {
+            var reg = currentMethod.getVarTable().get(operand.getName()).getVirtualReg();
+            code.append(loader("a", reg)).append(NL);
+        } else {
+            throw new NotImplementedException("Unsupported caller type: " + caller.getClass().getName());
         }
 
-        code.append("invokevirtual ").append(className).append("/").append(methodName).append("(");
+        var args = invokeVirtual.getArguments();
+        for (var arg : args) {
+            if (arg instanceof LiteralElement) {
+                code.append(generators.apply(arg));
+            } else if (arg instanceof Operand op) {
+                var reg = currentMethod.getVarTable().get(op.getName()).getVirtualReg();
+                switch (op.getType().toString()) {
+                    case "INT32":
+                    case "BOOLEAN":
+                        code.append(loader("i", reg)).append(NL);
+                        break;
+                    default:
+                        code.append(loader("a", reg)).append(NL);
+                        break;
+                }
+            } else {
+                throw new NotImplementedException("Unsupported argument type: " + arg.getClass().getName());
+            }
+        }
 
-        var params = operands.stream()
-                .skip(2)
-                .map(param -> JasminUtils.convertOllirToJasminType(param.getType().toString()))
-                .collect(Collectors.joining("", "", ""));
+        String callerType;
+        String callerStr = caller.toString();
+        int i = callerStr.indexOf("(");
+        int j = callerStr.indexOf(")");
+        callerType = callerStr.substring(i + 1, j);
 
-        code.append(params).append(")");
+        String methodName;
+        if (invokeVirtual.getMethodNameTry().isPresent()) {
+            var method = invokeVirtual.getMethodName();
+            if (method instanceof LiteralElement literal) {
+                methodName = literal.getLiteral().replace("\"", "");
+            } else {
+                throw new NotImplementedException("Method name must be a literal");
+            }
+        } else {
+            throw new NotImplementedException("Method name not present");
+        }
+
+        code.append("invokevirtual ").append(callerType).append("/").append(methodName).append("(");
+
+        for (var arg : args) {
+            code.append(JasminUtils.convertOllirToJasminType(arg.getType().toString()));
+        }
+
+        code.append(")").append(JasminUtils.convertOllirToJasminType(invokeVirtual.getReturnType().toString())).append(NL);
+
+        this.stackSize -= (args.size() + 1);
 
         var returnType = JasminUtils.convertOllirToJasminType(invokeVirtual.getReturnType().toString());
-        code.append(returnType).append(NL);
-
         if (!returnType.equals("V")) {
-            this.stackSize--;
-            if (returnType.equals("I") || returnType.equals("Z")) {
-                this.stackSize++;
-            } else {
-                this.stackSize += 2;
-            }
+            this.stackSize++;
         }
 
         return code.toString();
@@ -691,17 +710,10 @@ public class JasminGenerator {
 
     private String generateArrayLength(ArrayLengthInstruction arrayLengthInst) {
         var code = new StringBuilder();
-        var caller = arrayLengthInst.getCaller();
+        var op = (Operand) arrayLengthInst.getOperands().getFirst();
+        var reg = currentMethod.getVarTable().get(op.getName()).getVirtualReg();
 
-        if (caller instanceof Operand operand) {
-            var reg = currentMethod.getVarTable().get(operand.getName()).getVirtualReg();
-            code.append(loader("a", reg)).append(NL);
-        } else if (caller instanceof LiteralElement) {
-            code.append(apply(caller)).append(NL);
-        } else {
-            throw new NotImplementedException("Unsupported caller type: " + caller.getClass().getName());
-        }
-
+        code.append(loader("a", reg)).append(NL);
         code.append("arraylength").append(NL);
 
         return code.toString();
