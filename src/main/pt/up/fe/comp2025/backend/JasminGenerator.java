@@ -70,18 +70,19 @@ public class JasminGenerator {
         generators.put(Operand.class, this::generateOperand);
         generators.put(BinaryOpInstruction.class, this::generateBinaryOp);
         generators.put(ReturnInstruction.class, this::generateReturn);
-        generators.put(NewInstruction.class, this::generateNew);
         generators.put(OpCondInstruction.class, this::generateOpCond);
         generators.put(GotoInstruction.class, this::generateGoto);
-        generators.put(InvokeSpecialInstruction.class, this::generateInvokeSpecial);
-        generators.put(InvokeStaticInstruction.class, this::generateInvokeStatic);
-        generators.put(InvokeVirtualInstruction.class, this::generateInvokeVirtual);
         generators.put(SingleOpCondInstruction.class, this::generateSingleOpCond);
-        generators.put(CallInstruction.class, this::generateCall);
         generators.put(UnaryOpInstruction.class, this::generateUnaryOp);
         generators.put(PutFieldInstruction.class, this::generatePutField);
         generators.put(GetFieldInstruction.class, this::generateGetField);
+        generators.put(CallInstruction.class, this::generateCall);
+        generators.put(NewInstruction.class, this::generateNew);
+        generators.put(InvokeSpecialInstruction.class, this::generateInvokeSpecial);
+        generators.put(InvokeStaticInstruction.class, this::generateInvokeStatic);
+        generators.put(InvokeVirtualInstruction.class, this::generateInvokeVirtual);
         //generators.put(ArrayLengthInstruction.class, this::generateArrayLength);
+        //generators.put(ArrayOperand.class, this::generateArrayOperand);
         //generators.put(FieldInstruction.class, this::generateField);
         //generators.put(OpInstruction.class, this::generateOp);
     }
@@ -841,6 +842,44 @@ public class JasminGenerator {
                 JasminUtils.getFuncObj(getFieldInstruction.getOperands().getFirst().toString()) + "/" +
                 getFieldInstruction.getField().getName() + SPACE + JasminUtils.convertOllirToJasminType(getFieldInstruction.getField().getType().toString()) + NL;
         return putCode;
+    }
+
+
+    private String generateArrayOperand(ArrayOperand arrayOperand) {
+        StringBuilder answer = new StringBuilder();
+        if(arrayOperand.getIndexOperands().get(0).getClass().toString().equals("class org.specs.comp.ollir.LiteralElement")){
+            var reg = currentMethod.getVarTable().get(arrayOperand.getName()).getVirtualReg();
+            answer.append(loader("a",reg)+NL);
+            answer.append(generators.apply(arrayOperand.getIndexOperands().get(0)));
+            if(arrayOperand.getType().toString().equals("INT32")){
+                answer.append("iaload"+NL);
+            }
+            if(arrayOperand.getType().toString().equals("BOOLEAN")){
+                answer.append("baload"+NL);
+            }
+        }
+        else{
+            var index = (Operand) arrayOperand.getIndexOperands().get(0);
+            var reg = currentMethod.getVarTable().get(arrayOperand.getName()).getVirtualReg();
+            if(arrayOperand.getType().toString().equals("INT32")){
+                answer.append(loader("a",reg)+NL);
+                var reg2 = currentMethod.getVarTable().get(index.getName()).getVirtualReg();
+                answer.append(loader("i",reg2)+NL);
+                answer.append("iaload"+NL);
+            }
+            else if(arrayOperand.getType().toString().equals("BOOLEAN")){
+                answer.append(loader("a",reg)+NL);
+                var reg2 = currentMethod.getVarTable().get(index.getName()).getVirtualReg();
+                answer.append(loader("b",reg2));
+                answer.append("baload"+NL);
+            }
+        }
+        this.stackSize = this.stackSize+2;
+        if(this.stackSize>this.maxStackSize){
+            this.maxStackSize=this.stackSize;
+        }
+        this.stackSize = this.stackSize-1;
+        return answer.toString();
     }
 
     private String generateReturn(ReturnInstruction returnInst) {
