@@ -18,6 +18,7 @@ import pt.up.fe.specs.util.utilities.StringLines;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -29,6 +30,7 @@ public class JasminGenerator {
 
     private static final String NL = "\n";
     private static final String TAB = "   ";
+    private  static final String SPACE = " ";
 
     private final OllirResult ollirResult;
 
@@ -68,19 +70,19 @@ public class JasminGenerator {
         generators.put(BinaryOpInstruction.class, this::generateBinaryOp);
         generators.put(ReturnInstruction.class, this::generateReturn);
         generators.put(NewInstruction.class, this::generateNew);
-        //generators.put(ArrayLengthInstruction.class, this::generateArrayLength);
-        //generators.put(CallInstruction.class, this::generateCall);
-        //generators.put(CondBranchInstruction.class, this::generateCondBranch);
-        //generators.put(FieldInstruction.class, this::generateField);
-        //generators.put(GetFieldInstruction.class, this::generateGetField);
+        generators.put(CondBranchInstruction.class, this::generateCondBranch);
         generators.put(GotoInstruction.class, this::generateGoto);
         generators.put(InvokeSpecialInstruction.class, this::generateInvokeSpecial);
         generators.put(InvokeStaticInstruction.class, this::generateInvokeStatic);
-        //generators.put(InvokeVirtualInstruction.class, this::generateInvokeVirtual);
-        generators.put(OpCondInstruction.class, this::generateOpCond);
+        generators.put(SingleOpCondInstruction.class, this::generateSingleOpCond);
+        //generators.put(OpCondInstruction.class, this::generateOpCond);
+        //generators.put(ArrayLengthInstruction.class, this::generateArrayLength);
+        //generators.put(CallInstruction.class, this::generateCall);
+        //generators.put(FieldInstruction.class, this::generateField);
+        //generators.put(GetFieldInstruction.class, this::generateGetField);
+        generators.put(InvokeVirtualInstruction.class, this::generateInvokeVirtual);
         //generators.put(OpInstruction.class, this::generateOp);
         //generators.put(PutFieldInstruction.class, this::generatePutField);
-        generators.put(SingleOpCondInstruction.class, this::generateSingleOpCond);
         //generators.put(UnaryOpInstruction.class, this::generateUnaryOp);
     }
 
@@ -317,12 +319,8 @@ public class JasminGenerator {
     }
 
     private String generateOperand(Operand operand) {
-        // get register
         var descriptor = currentMethod.getVarTable().get(operand.getName());
         if (descriptor == null) {
-            // Handle the case where the operand is not in the variable table
-            // This might happen for temporary variables or literals
-            // For now, we'll just use a default value
             return "iconst_0" + NL;
         }
         var reg = descriptor.getVirtualReg();
@@ -342,37 +340,47 @@ public class JasminGenerator {
         return "";
     }
 
-    private String generateBinaryOp(BinaryOpInstruction instr) {
-        StringBuilder code = new StringBuilder();
+    private String generateBinaryOp(BinaryOpInstruction binaryOp) {
 
-        // push left and right operands
-        code.append(generators.apply(instr.getLeftOperand()));
-        code.append(generators.apply(instr.getRightOperand()));
-        this.stackSize--;
+        var code = new StringBuilder();
+        code.append(generators.apply(binaryOp.getLeftOperand()));
+        code.append(generators.apply(binaryOp.getRightOperand()));
+        this.stackSize = this.stackSize-1;
+        switch (binaryOp.getOperation().getOpType()){
+            case ADD :
+                code.append("iadd").append(NL);
+                break;
+            case SUB :
+                code.append("isub").append(NL);
+                break;
+            case MUL :
+                code.append("imul").append(NL);
+                break;
+            case DIV :
+                code.append("idiv").append(NL);
+                break;
+            case OR :
+                code.append("ior").append(NL);
+                break;
+            case ANDB:
+                code.append("iand").append(NL);
+                break;
+            case LTH:
+                this.binaryOpS = "iflt";
+                break;
+            case LTE:
+                this.binaryOpS = "ifle";
+                break;
+            case GTE:
+                this.binaryOpS = "ifge";
+                break;
+            case GTH:
+                this.binaryOpS = "ifeq";
+                break;
 
-        var op = instr.getOperation().getOpType();
-
-        // switch‐expression returns either a real opcode or null (for compare ops)
-        String opcode = switch (op) {
-            case ADD  -> "iadd";
-            case SUB  -> "isub";
-            case MUL  -> "imul";
-            case DIV  -> "idiv";
-            case OR   -> "ior";
-            case ANDB -> "iand";
-
-            case LTH  -> { this.binaryOpS = "iflt";  yield null; }
-            case LTE  -> { this.binaryOpS = "ifle";  yield null; }
-            case GTE  -> { this.binaryOpS = "ifge";  yield null; }
-            case GTH  -> { this.binaryOpS = "ifgt";  yield null; }
-
-            default   -> throw new NotImplementedException(op);
-        };
-
-        if (opcode != null) {
-            code.append(opcode).append(NL);
+            default:
+                throw new NotImplementedException(binaryOp.getOperation().getOpType());
         }
-
         return code.toString();
     }
 
@@ -413,32 +421,28 @@ public class JasminGenerator {
     }
 
     private String generateSingleOpCond(SingleOpCondInstruction cond) {
-        StringBuilder code = new StringBuilder();
-
-        for (Element op : cond.getOperands()) {
-            if (op instanceof LiteralElement) {
-                code.append(apply(op));
-            } else {
-                Operand v = (Operand) op;
-                int r = currentMethod.getVarTable().get(v.getName()).getVirtualReg();
-                code.append(loader("i", r)).append(NL);
+        var answer = new StringBuilder();
+        if(cond.getCondition().getInstType().toString().equals("NOPER")){
+            var operands = cond.getOperands();
+            for(var op : operands){
+                if(op.getClass().toString().equals("class org.specs.comp.ollir.LiteralElement")){
+                    answer.append(generators.apply(op));
+                }
+                else{
+                    var ops = (Operand) op;
+                    var reg = currentMethod.getVarTable().get(ops.getName()).getVirtualReg();
+                    answer.append(loader("i", reg)).append(NL);
+                }
             }
+
+            answer.append(Objects.requireNonNullElse(this.binaryOpS, "ifne"));
+            this.binaryOpS = null;
+            stackSize = stackSize-1;
+
         }
-
-        if (binaryOpS != null) {
-            code.append("isub").append(NL);
-            code.append(binaryOpS);
-        } else {
-            code.append("ifne");
-        }
-
-        code.append(" ").append(cond.getLabel()).append(NL);
-        labels.add(cond.getLabel());
-
-        stackSize -= 1;
-        binaryOpS = null;
-
-        return code.toString();
+        answer.append(SPACE).append(cond.getLabel()).append(NL);
+        this.labels.add(cond.getLabel());
+        return answer.toString();
     }
 
 
@@ -550,6 +554,52 @@ private String generateInvokeSpecial(InvokeSpecialInstruction invokeSpecial) {
         binaryOpS = null;
 
         return code.toString();
+    }
+
+    private String generateCondBranch(CondBranchInstruction condBranch) {
+        String cond = condBranch.getCondition().toString();
+        cond = cond.replace("Inst: BINARYOPER ", "");
+        var answer = new StringBuilder();
+        var operands = condBranch.getOperands();
+        for (var op : operands) {
+            if (op instanceof LiteralElement) {
+                cond = cond.replace(op.toString(), "");
+                answer.append(generators.apply(op));
+            } else {
+                var operand = (Operand) op;
+                cond = cond.replace(operand.toString(), "");
+                var reg = currentMethod.getVarTable().get(operand.getName()).getVirtualReg();
+                answer.append(loader("i", reg)).append(NL);
+            }
+        }
+        String condition = cond.replace(" ", "");
+
+        this.labels.add(condBranch.getLabel());
+        stackSize -= 2;
+        switch (condition) {
+            case "LTH":
+                answer.append("if_icmplt ");
+                break;
+            case "LTE":
+                answer.append("if_icmple ");
+                break;
+            case "GTE":
+                answer.append("if_icmpge ");
+                break;
+            case "GTH":
+                answer.append("if_icmpgt ");
+                break;
+            case "EQ":
+                answer.append("if_icmpeq ");
+                break;
+            case "NEQ":
+                answer.append("if_icmpne ");
+                break;
+            default:
+                throw new NotImplementedException(condition);
+        }
+        answer.append(condBranch.getLabel()).append(NL);
+        return answer.toString();
     }
 
 
