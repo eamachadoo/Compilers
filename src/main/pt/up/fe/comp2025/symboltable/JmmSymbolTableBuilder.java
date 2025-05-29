@@ -75,25 +75,30 @@ public class JmmSymbolTableBuilder {
     private Map<String, List<Symbol>> buildParams(JmmNode classDecl) {
         Map<String, List<Symbol>> map = new HashMap<>();
 
+        System.out.println("[DEBUG] Início do buildParams()");
+
         for (var method : classDecl.getChildren(METHOD_DECL)) {
             var name = method.get("name");
+            System.out.println("  > Método: " + name);
 
             List<Symbol> params = new ArrayList<>();
             for (var paramNode : method.getChildren(PARAM)) {
                 var typeNode = paramNode.getChild(0);
+                var paramName = paramNode.get("name");
+
                 var type = TypeUtils.convertType(typeNode);
 
-                if (paramNode.getKind().equals("VarargsType")) {
-                    type = new Type(type.getName(), true);
-                }
+                System.out.println("    - Param: " + paramName);
+                System.out.println("      Kind do tipo: " + typeNode.getKind());
+                System.out.println("      Tipo inferido: " + type.getName() + (type.isArray() ? "[]" : ""));
 
-                var paramName = paramNode.get("name");
                 params.add(new Symbol(type, paramName));
             }
 
             map.put(name, params);
         }
 
+        System.out.println("[DEBUG] Fim do buildParams()");
         return map;
     }
 

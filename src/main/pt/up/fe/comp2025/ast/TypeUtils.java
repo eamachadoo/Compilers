@@ -47,6 +47,17 @@ public class TypeUtils {
             throw new RuntimeException("Type node is null.");
         }
 
+        // Caso seja SimpleType, obter o seu único filho (IntType, BooleanType, etc.)
+        if (typeNode.getKind().equals("SimpleType")) {
+            typeNode = typeNode.getChild(0);
+        }
+
+        // Caso seja ArrayType, recursivamente converter o tipo base e definir como array
+        if (typeNode.getKind().equals("ArrayType")) {
+            var innerType = convertType(typeNode.getChild(0)); // o filho será um SimpleType
+            return new Type(innerType.getName(), true);
+        }
+
         switch (typeNode.getKind()) {
             case "IntegerLiteral":
                 return newIntType();
@@ -61,26 +72,39 @@ public class TypeUtils {
                     return new Type(elementType.getName(), true);
                 }
                 return new Type("int", true);
-            case "VarargsType", "ArrayType":
-                var baseTypeNode = typeNode.getChild(0);
-                var baseType = convertType(baseTypeNode);
-                return new Type(baseType.getName(), true);
-            case "BinaryExpr":
+
+            case "ArrayType": {
+                var innerType = convertType(typeNode.getChild(0)); // filho é SimpleType
+                return new Type(innerType.getName(), true);
+            }
+
+            case "VarargsType":
+            case "VarargsTypeAlt": {
+                var innerTypeNode = typeNode.getChild(0); // Ex: SimpleType ou ArrayType
+                var innerType = convertType(innerTypeNode);
+                return new Type(innerType.getName(), true); // Sempre array para varargs
+            }
+
+            case "BinaryExpr": {
                 String operator = typeNode.get("op");
                 return switch (operator) {
                     case "+", "-", "*", "/" -> newIntType();
                     case "==", "!=", "<", "<=", ">", ">=", "&&", "||" -> newBooleanType();
                     default -> throw new IllegalStateException("Unexpected operator: " + operator);
                 };
-            default:
+            }
+
+            default: {
                 String typeName = typeNode.get("name");
                 return new Type(typeName, false);
+            }
         }
     }
 
-    /**
-     * Gets the type of arbitrary expression.
-     */
+
+        /**
+         * Gets the type of arbitrary expression.
+         */
     public Type getExprType(JmmNode expr) {
         String kind = expr.getKind();
         return switch (kind) {

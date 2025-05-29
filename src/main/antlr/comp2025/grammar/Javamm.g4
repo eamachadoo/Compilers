@@ -87,13 +87,21 @@ varDecl
     : type SPIRAL? name=ID (EQUAL expr)? SEMICOLON
     ;
 
+varargsType
+    : baseType SPIRAL                             #VarargsTypeAlt
+    ;
+
+baseType
+    : name=INT                                     #IntType
+    | name=BOOLEAN                                 #BooleanType
+    | name=STRING                                  #StringType
+    | name=VOID                                    #VoidType
+    | name=ID                                      #CustomType
+    ;
+
 type
-    : name=INT                                  #IntType
-    | type LBRACK RBRACK                        #ArrayType
-    | name=BOOLEAN                              #BooleanType
-    | name=STRING                               #StringType
-    | name=VOID                                 #VoidType
-    | name=ID                                   #CustomType
+    : baseType                                   #SimpleType
+    | type LBRACK RBRACK                         #ArrayType
     ;
 
 methodDecl locals[boolean isPublic=false, boolean isStatic=false]
@@ -101,7 +109,8 @@ methodDecl locals[boolean isPublic=false, boolean isStatic=false]
     ;
 
 param
-    : type SPIRAL? name=ID
+    : varargsType name=ID                        #ParamVarargs
+    | type name=ID                               #RegularParam
     ;
 
 stmt
