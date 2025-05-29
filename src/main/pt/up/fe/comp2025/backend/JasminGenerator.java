@@ -76,12 +76,13 @@ public class JasminGenerator {
         generators.put(UnaryOpInstruction.class, this::generateUnaryOp);
         generators.put(PutFieldInstruction.class, this::generatePutField);
         generators.put(GetFieldInstruction.class, this::generateGetField);
-        generators.put(CallInstruction.class, this::generateCall);
+        //generators.put(CallInstruction.class, this::generateCall);
         generators.put(NewInstruction.class, this::generateNew);
         generators.put(InvokeSpecialInstruction.class, this::generateInvokeSpecial);
         generators.put(InvokeStaticInstruction.class, this::generateInvokeStatic);
         generators.put(InvokeVirtualInstruction.class, this::generateInvokeVirtual);
-        //generators.put(ArrayLengthInstruction.class, this::generateArrayLength);
+        generators.put(ArrayLengthInstruction.class, this::generateArrayLength);
+
         //generators.put(ArrayOperand.class, this::generateArrayOperand);
         //generators.put(FieldInstruction.class, this::generateField);
         //generators.put(OpInstruction.class, this::generateOp);
@@ -390,6 +391,155 @@ public class JasminGenerator {
         return code.toString();
     }
 
+    private String generateSingleOpCond(SingleOpCondInstruction cond) {
+        var answer = new StringBuilder();
+        if(cond.getCondition().getInstType().toString().equals("NOPER")){
+            var operands = cond.getOperands();
+            for(var op : operands){
+                if(op.getClass().toString().equals("class org.specs.comp.ollir.LiteralElement")){
+                    answer.append(generators.apply(op));
+                }
+                else{
+                    var ops = (Operand) op;
+                    var reg = currentMethod.getVarTable().get(ops.getName()).getVirtualReg();
+                    answer.append(loader("i", reg)).append(NL);
+                }
+            }
+
+            answer.append(Objects.requireNonNullElse(this.binaryOpS, "ifne"));
+            this.binaryOpS = null;
+            stackSize = stackSize-1;
+
+        }
+        answer.append(SPACE).append(cond.getLabel()).append(NL);
+        this.labels.add(cond.getLabel());
+        return answer.toString();
+    }
+
+
+    private String generateGoto(GotoInstruction gotoInst) {
+        var code = new StringBuilder();
+
+        code.append("goto ").append(gotoInst.getLabel()).append(NL);
+        this.labels.add(gotoInst.getLabel());
+
+        return code.toString();
+    }
+
+    private String generateOpCond(OpCondInstruction opCond) {
+        String fullCond = opCond.getCondition().toString();
+        fullCond = fullCond.replace("Inst: BINARYOPER ","");
+        StringBuilder answer = new StringBuilder();
+        var operands = opCond.getOperands();
+        for (var op : operands){
+            if(op.getClass().toString().equals("class org.specs.comp.ollir.LiteralElement")){
+                fullCond = fullCond.replace(op.toString(),"");
+                answer.append(generators.apply(op));
+            }
+            else{
+                var operand = (Operand) op;
+                fullCond = fullCond.replace(operand.toString(),"");
+                var reg = currentMethod.getVarTable().get(operand.getName()).getVirtualReg();
+                answer.append(loader("i", reg)).append(NL);
+            }
+        }
+        String condition = fullCond.replace(" ","");
+
+        this.labels.add(opCond.getLabel());
+        stackSize = stackSize-2;
+        switch (condition){
+            case "LTH":
+                answer.append("if_icmplt ");
+                break;
+            case "LTE":
+                answer.append("if_icmple ");
+                break;
+            case "GTE":
+                answer.append("if_icmpge ");
+                break;
+            case "GTH":
+                answer.append("if_icmpgt ");
+                break;
+            case "EQ":
+                answer.append("if_icmpeq ");
+                break;
+            case "NEQ":
+                answer.append("if_icmpne ");
+                break;
+            default:
+                throw new NotImplementedException(condition);
+        }
+        answer.append(opCond.getLabel()).append(NL);
+        return answer.toString();
+    }
+
+    private String classImport(String className){
+        if(className==null){
+            return null;
+        }
+        if(className.equals("this")){
+            return className;
+        }
+        for(var x : this.currentClass.getImports()){
+            if(x.contains(".")) {
+                var integer = x.lastIndexOf(".");
+                var substring = x.substring(integer +1);
+                if(substring.equals(className)) {
+                    className = x;
+                    className = className.replace(".", "/");
+                }
+            }
+        }
+
+        return className;
+    }
+
+    private String generateUnaryOp(UnaryOpInstruction unaryOp) {
+        var answer = new StringBuilder();
+        if(unaryOp.getOperand().getClass().toString().equals("class org.specs.comp.ollir.LiteralElement")){
+            answer.append(generators.apply(unaryOp.getOperand()));
+            answer.append("iconst_1"+NL);
+        }
+        else{
+            var op = (Operand) unaryOp.getOperand();
+            var reg = currentMethod.getVarTable().get(op.getName()).getVirtualReg();
+            answer.append(loader("i",reg)+NL);
+            answer.append("iconst_1"+NL);
+        }
+        this.stackSize = this.stackSize+1;
+        if(this.stackSize>this.maxStackSize){
+            this.maxStackSize=this.stackSize;
+        }
+        answer.append("ixor"+NL);
+        this.stackSize = this.stackSize-1;
+        return answer.toString();
+    }
+
+    private String generatePutField(PutFieldInstruction putFieldInstruction) {
+
+        StringBuilder putCode = new StringBuilder();
+        putCode.append("bipush ");
+        putCode.append(JasminUtils.getInt(putFieldInstruction.getValue())+NL);
+        putCode.append("putfield ");
+        String fullClassName = classImport(JasminUtils.getFuncObj(putFieldInstruction.getOperands().getFirst().toString()));
+        putCode.append(fullClassName + "/");
+        putCode.append(putFieldInstruction.getField().getName() + SPACE + JasminUtils.convertOllirToJasminType(putFieldInstruction.getField().getType().toString())+NL);
+        putCode.append("aload_0"+NL);
+        this.stackSize++;
+        if(this.stackSize>this.maxStackSize){
+            this.maxStackSize=this.stackSize;
+        }
+
+
+        return putCode.toString();
+    }
+
+    private String generateGetField(GetFieldInstruction getFieldInstruction) {
+        String putCode = "getfield" + SPACE +
+                JasminUtils.getFuncObj(getFieldInstruction.getOperands().getFirst().toString()) + "/" +
+                getFieldInstruction.getField().getName() + SPACE + JasminUtils.convertOllirToJasminType(getFieldInstruction.getField().getType().toString()) + NL;
+        return putCode;
+    }
 
     private String generateNew(NewInstruction newInst) {
         var code = new StringBuilder();
@@ -422,41 +572,6 @@ public class JasminGenerator {
         } else {
             throw new NotImplementedException("New instruction not implemented for type: " + returnType.getClass().getName());
         }
-
-        return code.toString();
-    }
-
-    private String generateSingleOpCond(SingleOpCondInstruction cond) {
-        var answer = new StringBuilder();
-        if(cond.getCondition().getInstType().toString().equals("NOPER")){
-            var operands = cond.getOperands();
-            for(var op : operands){
-                if(op.getClass().toString().equals("class org.specs.comp.ollir.LiteralElement")){
-                    answer.append(generators.apply(op));
-                }
-                else{
-                    var ops = (Operand) op;
-                    var reg = currentMethod.getVarTable().get(ops.getName()).getVirtualReg();
-                    answer.append(loader("i", reg)).append(NL);
-                }
-            }
-
-            answer.append(Objects.requireNonNullElse(this.binaryOpS, "ifne"));
-            this.binaryOpS = null;
-            stackSize = stackSize-1;
-
-        }
-        answer.append(SPACE).append(cond.getLabel()).append(NL);
-        this.labels.add(cond.getLabel());
-        return answer.toString();
-    }
-
-
-    private String generateGoto(GotoInstruction gotoInst) {
-        var code = new StringBuilder();
-
-        code.append("goto ").append(gotoInst.getLabel()).append(NL);
-        this.labels.add(gotoInst.getLabel());
 
         return code.toString();
     }
@@ -533,53 +648,6 @@ public class JasminGenerator {
         return code.toString();
     }
 
-    private String generateOpCond(OpCondInstruction opCond) {
-        String fullCond = opCond.getCondition().toString();
-        fullCond = fullCond.replace("Inst: BINARYOPER ","");
-        StringBuilder answer = new StringBuilder();
-        var operands = opCond.getOperands();
-        for (var op : operands){
-            if(op.getClass().toString().equals("class org.specs.comp.ollir.LiteralElement")){
-                fullCond = fullCond.replace(op.toString(),"");
-                answer.append(generators.apply(op));
-            }
-            else{
-                var operand = (Operand) op;
-                fullCond = fullCond.replace(operand.toString(),"");
-                var reg = currentMethod.getVarTable().get(operand.getName()).getVirtualReg();
-                answer.append(loader("i", reg)).append(NL);
-            }
-        }
-        String condition = fullCond.replace(" ","");
-
-        this.labels.add(opCond.getLabel());
-        stackSize = stackSize-2;
-        switch (condition){
-            case "LTH":
-                answer.append("if_icmplt ");
-                break;
-            case "LTE":
-                answer.append("if_icmple ");
-                break;
-            case "GTE":
-                answer.append("if_icmpge ");
-                break;
-            case "GTH":
-                answer.append("if_icmpgt ");
-                break;
-            case "EQ":
-                answer.append("if_icmpeq ");
-                break;
-            case "NEQ":
-                answer.append("if_icmpne ");
-                break;
-            default:
-                throw new NotImplementedException(condition);
-        }
-        answer.append(opCond.getLabel()).append(NL);
-        return answer.toString();
-    }
-
     private String generateInvokeVirtual(InvokeVirtualInstruction invokeVirtual) {
         var code = new StringBuilder();
 
@@ -616,270 +684,23 @@ public class JasminGenerator {
         return code.toString();
     }
 
+    private String generateArrayLength(ArrayLengthInstruction arrayLengthInst) {
+        var code = new StringBuilder();
+        var caller = arrayLengthInst.getCaller();
 
-    private String generateCall(CallInstruction callInstruction) {
-        var answer = new StringBuilder();
-        var invoker = callInstruction.getInvocationKind().toUpperCase();
-
-        if(invoker.equals("NEW")){
-            var args = callInstruction.getOperands();
-            if(callInstruction.getCaller().toString().equals("Operand: array.<no type>")){
-                if(callInstruction.getOperands().get(1).getType().toString().equals("INT32")) {
-                    for( var x : args){
-                        if(x.equals(callInstruction.getCaller())){continue;}
-                        if(x.getClass().toString().equals("class org.specs.comp.ollir.LiteralElement")){
-                            answer.append(generators.apply(x));
-                        }
-                        else{
-                            var op = (Operand) x;
-                            var reg = currentMethod.getVarTable().get(op.getName()).getVirtualReg();
-                            answer.append(loader("i", reg)).append(NL);
-                        }
-                    }
-                    answer.append("newarray int"+NL);
-                }
-            }
-        }
-        else if(invoker.equals("arraylength")){
-
-            var op = (Operand) callInstruction.getOperands().get(0);
-            var reg = currentMethod.getVarTable().get(op.getName()).getVirtualReg();
-
-            answer.append(loader("a", reg)).append(NL);
-            answer.append("arraylength"+NL);
-        }
-        else {
-            if (callInstruction.getInvocationKind().equals("invokespecial")){
-
-
-                String caller = callInstruction.getCaller().toString();
-                int index1 = caller.indexOf("(");
-                int index2 = caller.indexOf(")");
-                String callerName = caller.substring(index1 + 1, index2);
-
-                for(var i : this.imports)
-                {
-                    if(i.contains("."))
-                    {
-                        var integer = i.lastIndexOf(".");
-                        var substring = i.substring(integer +1 ,i.length());
-                        if(substring.equals(callerName))
-                        {
-                            callerName = i;
-                            callerName = callerName.replace(".", "/");
-                        }
-                    }
-                }
-                answer.append("new ").append(callerName).append(NL);
-                answer.append("dup"+NL);
-                this.stackSize = this.stackSize+2;
-                if(this.stackSize>this.maxStackSize){
-                    this.maxStackSize=this.stackSize;
-                }
-                answer.append(callInstruction.getInvocationKind()).append(SPACE);
-                answer.append(callerName);
-                answer.append("/<init>()V" + NL);
-                var operand = (Operand) callInstruction.getOperands().get(0);
-                var reg = currentMethod.getVarTable().get(operand.getName()).getVirtualReg();
-                answer.append(storer("a", reg)).append(NL);
-
-            }
-            if(callInstruction.getInvocationKind().equals("invokestatic")){
-
-
-                var args = callInstruction.getArguments();
-
-                for(var x : args){
-                    if(x.getClass().toString().equals("class org.specs.comp.ollir.Operand")){
-                        var operand = (Operand) x;
-                        var reg = currentMethod.getVarTable().get(operand.getName()).getVirtualReg();
-                        answer.append(loader("i", reg)).append(NL);
-                    }
-                    if(x.getClass().toString().equals("class org.specs.comp.ollir.LiteralElement")){
-                        answer.append(generators.apply(x));
-                    }
-                }
-
-
-                int ind1 = callInstruction.getMethodName().toString().indexOf('"');
-                String argAux = callInstruction.getMethodName().toString().substring(ind1 + 1);
-                int ind2 = argAux.indexOf('"');
-                String function = argAux.substring(0, ind2);
-
-                ind1 = callInstruction.getCaller().toString().indexOf(' ');
-                String argAux2 = callInstruction.getCaller().toString().substring(ind1 + 1);
-                ind2 = argAux2.indexOf('.');
-                String functionClass = argAux2.substring(0, ind2);
-                answer.append("invokestatic ");
-                functionClass = functionClass+"/"+function;
-                functionClass = classImport(functionClass);
-                answer.append(functionClass).append("(");
-                for(var x : args){
-                    answer.append(JasminUtils.convertOllirToJasminType(x.getType().toString()));
-                }
-                answer.append(")").append(JasminUtils.convertOllirToJasminType(callInstruction.getReturnType().toString())).append(NL);
-
-            }
-            if(callInstruction.getInvocationKind().toString().equals("invokevirtual")){
-                var answerAux = new StringBuilder();
-                answerAux.append(callInstruction.getInvocationKind()).append(SPACE);
-                String caller = callInstruction.getCaller().toString();
-                int indx1 = caller.indexOf(" ");
-                int indx2 = caller.indexOf(".");
-                String callerName = caller.substring(indx1+1, indx2);
-                var reg = currentMethod.getVarTable().get(callerName).getVirtualReg();
-                answer.append(loader("a", reg)).append(NL);
-                var args = callInstruction.getArguments();
-                for (var arg : args){
-                    if(arg.getClass().toString().equals("class org.specs.comp.ollir.LiteralElement")){
-                        answer.append(generators.apply(arg));
-                    }
-                    else {
-                        var op = (Operand) arg;
-                        reg = currentMethod.getVarTable().get(op.getName()).getVirtualReg();
-                        switch (op.getType().toString()) {
-                            case "INT32", "BOOLEAN":
-                                answer.append(loader("i", reg)).append(NL);
-                                break;
-                            case "INT32[]":
-                                answer.append(loader("a", reg)).append(NL);
-                                break;
-                            default:
-                                throw new NotImplementedException(op.getType().toString());
-                        }
-                    }
-                }
-
-                indx1 = caller.indexOf("(");
-                indx2 = caller.indexOf(")");
-                String callerType = caller.substring(indx1+1,indx2);
-                answer.append("invokevirtual "+callerType+"/");
-                String function = callInstruction.getMethodName().toString();
-                indx1 = function.indexOf(" ");
-                function = function.substring(indx1+2);
-                indx1 = function.indexOf('"');
-                function = function.substring(0,indx1);
-                answer.append(function+"(");
-                for (var arg : args){
-                    answer.append(JasminUtils.convertOllirToJasminType(arg.getType().toString()));
-                }
-                answer.append(")");
-                answer.append(JasminUtils.convertOllirToJasminType(callInstruction.getReturnType().toString())+NL);
-                this.stackSize = this.stackSize - args.size();
-                if (callInstruction.getMethodName().getType().toString().equals("STRING")) {
-                } else {
-                    answer.append("/<init>()V" + NL);
-                    answer.append("pop" + NL);
-                }
-            }
-        }
-        return answer.toString();
-    }
-
-    private String classImport(String className){
-        if(className==null){
-            return null;
-        }
-        if(className.equals("this")){
-            return className;
-        }
-        for(var x : this.currentClass.getImports()){
-            if(x.contains(".")) {
-                var integer = x.lastIndexOf(".");
-                var substring = x.substring(integer +1);
-                if(substring.equals(className)) {
-                    className = x;
-                    className = className.replace(".", "/");
-                }
-            }
+        if (caller instanceof Operand operand) {
+            var reg = currentMethod.getVarTable().get(operand.getName()).getVirtualReg();
+            code.append(loader("a", reg)).append(NL);
+        } else if (caller instanceof LiteralElement) {
+            code.append(apply(caller)).append(NL);
+        } else {
+            throw new NotImplementedException("Unsupported caller type: " + caller.getClass().getName());
         }
 
-        return className;
-    }
+        code.append("arraylength").append(NL);
+        this.stackSize--;
 
-    private String generateUnaryOp(UnaryOpInstruction unaryOp) {
-        var answer = new StringBuilder();
-        if(unaryOp.getOperand().getClass().toString().equals("class org.specs.comp.ollir.LiteralElement")){
-            answer.append(generators.apply(unaryOp.getOperand()));
-            answer.append("iconst_1"+NL);
-        }
-        else{
-            var op = (Operand) unaryOp.getOperand();
-            var reg = currentMethod.getVarTable().get(op.getName()).getVirtualReg();
-            answer.append(loader("i",reg)+NL);
-            answer.append("iconst_1"+NL);
-        }
-        this.stackSize = this.stackSize+1;
-        if(this.stackSize>this.maxStackSize){
-            this.maxStackSize=this.stackSize;
-        }
-        answer.append("ixor"+NL);
-        this.stackSize = this.stackSize-1;
-        return answer.toString();
-    }
-
-    private String generatePutField(PutFieldInstruction putFieldInstruction) {
-
-        StringBuilder putCode = new StringBuilder();
-        putCode.append("bipush ");
-        putCode.append(JasminUtils.getInt(putFieldInstruction.getValue())+NL);
-        putCode.append("putfield ");
-        String fullClassName = classImport(JasminUtils.getFuncObj(putFieldInstruction.getOperands().getFirst().toString()));
-        putCode.append(fullClassName + "/");
-        putCode.append(putFieldInstruction.getField().getName() + SPACE + JasminUtils.convertOllirToJasminType(putFieldInstruction.getField().getType().toString())+NL);
-        putCode.append("aload_0"+NL);
-        this.stackSize++;
-        if(this.stackSize>this.maxStackSize){
-            this.maxStackSize=this.stackSize;
-        }
-
-
-        return putCode.toString();
-    }
-
-    private String generateGetField(GetFieldInstruction getFieldInstruction) {
-        String putCode = "getfield" + SPACE +
-                JasminUtils.getFuncObj(getFieldInstruction.getOperands().getFirst().toString()) + "/" +
-                getFieldInstruction.getField().getName() + SPACE + JasminUtils.convertOllirToJasminType(getFieldInstruction.getField().getType().toString()) + NL;
-        return putCode;
-    }
-
-
-    private String generateArrayOperand(ArrayOperand arrayOperand) {
-        StringBuilder answer = new StringBuilder();
-        if(arrayOperand.getIndexOperands().get(0).getClass().toString().equals("class org.specs.comp.ollir.LiteralElement")){
-            var reg = currentMethod.getVarTable().get(arrayOperand.getName()).getVirtualReg();
-            answer.append(loader("a",reg)+NL);
-            answer.append(generators.apply(arrayOperand.getIndexOperands().get(0)));
-            if(arrayOperand.getType().toString().equals("INT32")){
-                answer.append("iaload"+NL);
-            }
-            if(arrayOperand.getType().toString().equals("BOOLEAN")){
-                answer.append("baload"+NL);
-            }
-        }
-        else{
-            var index = (Operand) arrayOperand.getIndexOperands().get(0);
-            var reg = currentMethod.getVarTable().get(arrayOperand.getName()).getVirtualReg();
-            if(arrayOperand.getType().toString().equals("INT32")){
-                answer.append(loader("a",reg)+NL);
-                var reg2 = currentMethod.getVarTable().get(index.getName()).getVirtualReg();
-                answer.append(loader("i",reg2)+NL);
-                answer.append("iaload"+NL);
-            }
-            else if(arrayOperand.getType().toString().equals("BOOLEAN")){
-                answer.append(loader("a",reg)+NL);
-                var reg2 = currentMethod.getVarTable().get(index.getName()).getVirtualReg();
-                answer.append(loader("b",reg2));
-                answer.append("baload"+NL);
-            }
-        }
-        this.stackSize = this.stackSize+2;
-        if(this.stackSize>this.maxStackSize){
-            this.maxStackSize=this.stackSize;
-        }
-        this.stackSize = this.stackSize-1;
-        return answer.toString();
+        return code.toString();
     }
 
     private String generateReturn(ReturnInstruction returnInst) {
