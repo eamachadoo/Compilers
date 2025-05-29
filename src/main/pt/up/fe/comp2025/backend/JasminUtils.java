@@ -39,7 +39,7 @@ public class JasminUtils {
                 } else {
                     r = "A";
                 }
-                break; // Move this inside the default case
+                break;
         }
         return r;
     }

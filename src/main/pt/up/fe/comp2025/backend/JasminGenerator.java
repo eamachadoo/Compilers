@@ -348,70 +348,75 @@ public class JasminGenerator {
     }
 
     private String generateBinaryOp(BinaryOpInstruction binaryOp) {
-
         var code = new StringBuilder();
         code.append(generators.apply(binaryOp.getLeftOperand()));
         code.append(generators.apply(binaryOp.getRightOperand()));
         this.stackSize = this.stackSize-1;
-        switch (binaryOp.getOperation().getOpType()){
-            case ADD :
+
+        switch (binaryOp.getOperation().getOpType()) {
+            case ADD:
                 code.append("iadd").append(NL);
                 break;
-            case SUB :
+            case SUB:
                 code.append("isub").append(NL);
                 break;
-            case MUL :
+            case MUL:
                 code.append("imul").append(NL);
                 break;
-            case DIV :
+            case DIV:
                 code.append("idiv").append(NL);
                 break;
-            case OR :
+            case OR:
                 code.append("ior").append(NL);
                 break;
             case ANDB:
                 code.append("iand").append(NL);
                 break;
             case LTH:
-                this.binaryOpS = "iflt";
-                break;
             case LTE:
-                this.binaryOpS = "ifle";
-                break;
             case GTE:
-                this.binaryOpS = "ifge";
-                break;
             case GTH:
-                this.binaryOpS = "ifeq";
+                this.binaryOpS = getComparisonOp(binaryOp.getOperation().getOpType());
                 break;
-
             default:
                 throw new NotImplementedException(binaryOp.getOperation().getOpType());
         }
         return code.toString();
     }
 
+    private String getComparisonOp(OperationType opType) {
+        switch (opType) {
+            case LTH: return "if_icmplt";
+            case LTE: return "if_icmple";
+            case GTE: return "if_icmpge";
+            case GTH: return "if_icmpgt";
+            default: throw new NotImplementedException(opType);
+        }
+    }
+
     private String generateSingleOpCond(SingleOpCondInstruction cond) {
         var answer = new StringBuilder();
-        if(cond.getCondition().getInstType().toString().equals("NOPER")){
+        if (cond.getCondition().getInstType().toString().equals("NOPER")) {
             var operands = cond.getOperands();
-            for(var op : operands){
-                if(op.getClass().toString().equals("class org.specs.comp.ollir.LiteralElement")){
+            for (var op : operands) {
+                if (op.getClass().toString().equals("class org.specs.comp.ollir.LiteralElement")) {
                     answer.append(generators.apply(op));
-                }
-                else{
+                } else {
                     var ops = (Operand) op;
                     var reg = currentMethod.getVarTable().get(ops.getName()).getVirtualReg();
                     answer.append(loader("i", reg)).append(NL);
                 }
             }
 
-            answer.append(Objects.requireNonNullElse(this.binaryOpS, "ifne"));
-            this.binaryOpS = null;
-            stackSize = stackSize-1;
-
+            if (this.binaryOpS != null) {
+                answer.append(this.binaryOpS).append(" ");
+                this.binaryOpS = null;
+            } else {
+                answer.append("ifne ");
+            }
+            stackSize = stackSize - 1;
         }
-        answer.append(SPACE).append(cond.getLabel()).append(NL);
+        answer.append(cond.getLabel()).append(NL);
         this.labels.add(cond.getLabel());
         return answer.toString();
     }
@@ -698,7 +703,6 @@ public class JasminGenerator {
         }
 
         code.append("arraylength").append(NL);
-        this.stackSize--;
 
         return code.toString();
     }
