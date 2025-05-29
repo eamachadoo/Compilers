@@ -74,10 +74,10 @@ public class JasminGenerator {
         //generators.put(FieldInstruction.class, this::generateField);
         //generators.put(GetFieldInstruction.class, this::generateGetField);
         generators.put(GotoInstruction.class, this::generateGoto);
-        //generators.put(InvokeSpecialInstruction.class, this::generateInvokeSpecial);
+        generators.put(InvokeSpecialInstruction.class, this::generateInvokeSpecial);
         generators.put(InvokeStaticInstruction.class, this::generateInvokeStatic);
         //generators.put(InvokeVirtualInstruction.class, this::generateInvokeVirtual);
-        //generators.put(OpCondInstruction.class, this::generateOpCond);
+        generators.put(OpCondInstruction.class, this::generateOpCond);
         //generators.put(OpInstruction.class, this::generateOp);
         //generators.put(PutFieldInstruction.class, this::generatePutField);
         generators.put(SingleOpCondInstruction.class, this::generateSingleOpCond);
@@ -342,48 +342,40 @@ public class JasminGenerator {
         return "";
     }
 
-    private String generateBinaryOp(BinaryOpInstruction binaryOp) {
-        var code = new StringBuilder();
-        code.append(generators.apply(binaryOp.getLeftOperand()));
-        code.append(generators.apply(binaryOp.getRightOperand()));
-        this.stackSize--;
-        switch (binaryOp.getOperation().getOpType()){
-            case ADD :
-                code.append("iadd").append(NL);
-                break;
-            case SUB :
-                code.append("isub").append(NL);
-                break;
-            case MUL :
-                code.append("imul").append(NL);
-                break;
-            case DIV :
-                code.append("idiv").append(NL);
-                break;
-            case OR :
-                code.append("ior").append(NL);
-                break;
-            case ANDB:
-                code.append("iand").append(NL);
-                break;
-            case LTH:
-                this.binaryOpS = "iflt";
-                break;
-            case LTE:
-                this.binaryOpS = "ifle";
-                break;
-            case GTE:
-                this.binaryOpS = "ifge";
-                break;
-            case GTH:
-                this.binaryOpS = "ifgt";
-                break;
+    private String generateBinaryOp(BinaryOpInstruction instr) {
+        StringBuilder code = new StringBuilder();
 
-            default:
-                throw new NotImplementedException(binaryOp.getOperation().getOpType());
+        // push left and right operands
+        code.append(generators.apply(instr.getLeftOperand()));
+        code.append(generators.apply(instr.getRightOperand()));
+        this.stackSize--;
+
+        var op = instr.getOperation().getOpType();
+
+        // switch‐expression returns either a real opcode or null (for compare ops)
+        String opcode = switch (op) {
+            case ADD  -> "iadd";
+            case SUB  -> "isub";
+            case MUL  -> "imul";
+            case DIV  -> "idiv";
+            case OR   -> "ior";
+            case ANDB -> "iand";
+
+            case LTH  -> { this.binaryOpS = "iflt";  yield null; }
+            case LTE  -> { this.binaryOpS = "ifle";  yield null; }
+            case GTE  -> { this.binaryOpS = "ifge";  yield null; }
+            case GTH  -> { this.binaryOpS = "ifgt";  yield null; }
+
+            default   -> throw new NotImplementedException(op);
+        };
+
+        if (opcode != null) {
+            code.append(opcode).append(NL);
         }
+
         return code.toString();
     }
+
 
     private String generateNew(NewInstruction newInst) {
         var code = new StringBuilder();
@@ -434,8 +426,8 @@ public class JasminGenerator {
         }
 
         if (binaryOpS != null) {
-            code.append("isub").append(NL);      // compute left–right
-            code.append(binaryOpS);              // e.g. "iflt", "ifle", ...
+            code.append("isub").append(NL);
+            code.append(binaryOpS);
         } else {
             code.append("ifne");
         }
@@ -491,6 +483,71 @@ public class JasminGenerator {
                 this.stackSize += 2;
             }
         }
+
+        return code.toString();
+    }
+
+private String generateInvokeSpecial(InvokeSpecialInstruction invokeSpecial) {
+        var code = new StringBuilder();
+
+        var operands = invokeSpecial.getOperands();
+
+        var className = ((Operand) operands.get(0)).getName();
+        var methodName = ((LiteralElement) operands.get(1)).getLiteral().replace("\"", "");
+
+        for (int i = 2; i < operands.size(); i++) {
+            code.append(apply(operands.get(i)));
+        }
+
+        code.append("invokespecial ").append(className).append("/").append(methodName).append("(");
+
+        var params = operands.stream()
+                .skip(2)
+                .map(param -> JasminUtils.convertOllirToJasminType(param.getType().toString()))
+                .collect(Collectors.joining("", "", ""));
+
+        code.append(params).append(")");
+
+        var returnType = JasminUtils.convertOllirToJasminType(invokeSpecial.getReturnType().toString());
+        code.append(returnType).append(NL);
+
+        if (!returnType.equals("V")) {
+            this.stackSize--;
+            if (returnType.equals("I") || returnType.equals("Z")) {
+                this.stackSize++;
+            } else {
+                this.stackSize += 2;
+            }
+        }
+
+        return code.toString();
+    }
+
+    private String generateOpCond(OpCondInstruction opCond) {
+        var code = new StringBuilder();
+
+        for (Element op : opCond.getOperands()) {
+            if (op instanceof LiteralElement) {
+                code.append(apply(op));
+            } else {
+                Operand v = (Operand) op;
+                int r = currentMethod.getVarTable().get(v.getName()).getVirtualReg();
+                code.append(loader("i", r)).append(NL);
+            }
+        }
+
+        if (binaryOpS != null) {
+            code.append("isub").append(NL);
+            code.append(binaryOpS);
+        } else {
+            code.append("ifne");
+        }
+
+        code.append(" ").append(opCond.getLabel()).append(NL);
+        labels.add(opCond.getLabel());
+
+        stackSize -= 1;
+        binaryOpS = null;
 
         return code.toString();
     }
