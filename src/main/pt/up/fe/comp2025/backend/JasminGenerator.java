@@ -105,7 +105,7 @@ public class JasminGenerator {
 
         ollirResult.getOllirClass().getMethods().stream()
             .filter(method -> !method.isConstructMethod())
-            .forEach(method -> code.append(generators.apply(method)));
+            .forEach(method -> code.append(apply(method)));
 
         this.currentClass = null;
         return code.toString();
@@ -286,8 +286,8 @@ public class JasminGenerator {
         StringBuilder code = new StringBuilder();
         OperationType opType = binaryOp.getOperation().getOpType();
 
-        code.append(generators.apply(binaryOp.getLeftOperand()));
-        code.append(generators.apply(binaryOp.getRightOperand()));
+        code.append(apply(binaryOp.getLeftOperand()));
+        code.append(apply(binaryOp.getRightOperand()));
 
         this.stackSize--;
         this.maxStackSize = Math.max(this.maxStackSize, this.stackSize);
