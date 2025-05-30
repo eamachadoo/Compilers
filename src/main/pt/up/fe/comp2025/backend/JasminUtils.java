@@ -8,7 +8,6 @@ public class JasminUtils {
     private final OllirResult ollirResult;
 
     public JasminUtils(OllirResult ollirResult) {
-        // Can be useful to have if you expand this class with more methods
         this.ollirResult = ollirResult;
     }
 
@@ -18,58 +17,47 @@ public class JasminUtils {
      * @return The corresponding Jasmin type descriptor
      */
     public static String convertOllirToJasminType(String ollirType) {
-        String r = "";
+        if (ollirType == null || ollirType.isEmpty()) {
+            return "V";
+        }
+
         switch (ollirType) {
             case "INT32":
-                r = "I";
-                break;
+                return "I";
             case "BOOLEAN":
-                r = "Z";
-                break;
+                return "Z";
             case "VOID":
-                r = "V";
-                break;
+                return "V";
             case "STRING":
-                r = "Ljava/lang/String;";
-                break;
-            default:
-                String endAnswer = ollirType.substring(ollirType.length() - 2);
-                if ("[]".equals(endAnswer)) {
-                    r = "[" + convertOllirToJasminType(ollirType.substring(0, ollirType.length() - 2));
-                } else {
-                    r = "A";
-                }
-                break;
+                return "Ljava/lang/String;";
         }
-        return r;
+
+        if (ollirType.endsWith("[]")) {
+            String baseType = ollirType.substring(0, ollirType.length() - 2);
+            return "[" + convertOllirToJasminType(baseType);
+        }
+
+        if (ollirType.contains(".")) {
+            return "L" + ollirType.replace(".", "/") + ";";
+        }
+
+        return "L" + ollirType + ";";
     }
 
-    public static String getInt(Element e){
-        String fullElement = e.toString();
-        String typeString = e.getType().toString();
-        fullElement = fullElement.replaceAll(typeString,"");
-        return getNumOfLit(fullElement);
-    }
+    /**
+     * Extracts the class name from an object reference in OLLIR format
+     * @param objectRefName The object reference (e.g., "var1.A")
+     * @return The extracted class name or original string if pattern not found
+     */
+    public static String getFuncObj(String objectRefName) {
+        int startIndex = objectRefName.indexOf('(');
+        int endIndex = objectRefName.indexOf(')');
 
-    public static String getNumOfLit(String literalElement) {
-        var answer = new StringBuilder();
-
-        int startInd = literalElement.indexOf(':');
-        int endInd = literalElement.indexOf('.');
-        answer.append(literalElement, startInd+1, endInd);
-        String answer2 = answer.toString();
-        answer2 = answer2.replaceAll(" ","");
-        return answer2;
-    }
-
-    public static String getFuncObj(String objectRefName){
-        var answer = new StringBuilder();
-
-        int startInd = objectRefName.indexOf('(');
-        int endInd = objectRefName.indexOf(')');
-        answer.append(objectRefName, startInd+1, endInd);
-
-        return answer.toString();
+        if (startIndex >= 0 && endIndex > startIndex) {
+            return objectRefName.substring(startIndex + 1, endIndex);
+        } else {
+            return objectRefName;
+        }
     }
 
     /**
