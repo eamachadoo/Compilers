@@ -106,18 +106,21 @@ public class JmmSymbolTableBuilder {
                 JmmNode typeNode = varDecl.getChild(0);
                 String varName = varDecl.get("name");
                 Type type = TypeUtils.convertType(typeNode);
-                locals.add(new Symbol(type, varName));
+                if (type.getName().equals("void")) {
+                    reports.add(Report.newError(
+                        Stage.SEMANTIC,
+                        varDecl.getLine(),
+                        varDecl.getColumn(),
+                        "Variable '" + varName + "' cannot have type void.",
+                        null
+                    ));
+                } else {
+                    locals.add(new Symbol(type, varName));
+                }
             }
             map.put(name, locals);
         }
         return map;
-    }
-
-    private List<String> buildImports(JmmNode root) {
-        return root.getChildren("ImportDecl")
-                .stream()
-                .map(n -> n.get("ID"))
-                .collect(Collectors.toList());
     }
 
     private List<Symbol> buildFields(JmmNode classDecl) {
@@ -126,8 +129,25 @@ public class JmmSymbolTableBuilder {
             JmmNode typeNode = field.getChild(0);
             String name = field.get("name");
             Type type = TypeUtils.convertType(typeNode);
-            fields.add(new Symbol(type, name));
+            if (type.getName().equals("void")) {
+                reports.add(Report.newError(
+                    Stage.SEMANTIC,
+                    field.getLine(),
+                    field.getColumn(),
+                    "Field '" + name + "' cannot have type void.",
+                    null
+                ));
+            } else {
+                fields.add(new Symbol(type, name));
+            }
         }
         return fields;
+    }
+
+    private List<String> buildImports(JmmNode root) {
+        return root.getChildren("ImportDecl")
+                .stream()
+                .map(n -> n.get("ID"))
+                .collect(Collectors.toList());
     }
 }
