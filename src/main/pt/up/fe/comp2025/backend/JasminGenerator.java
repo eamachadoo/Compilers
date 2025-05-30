@@ -97,7 +97,7 @@ public class JasminGenerator {
         this.currentClass = classUnit;
         this.imports = classUnit.getImports();
 
-        StringBuilder code = new StringBuilder()
+        var code = new StringBuilder()
                 .append(".class ").append(resolveClassImport(ollirResult.getOllirClass().getClassName())).append(NL)
                 .append(".super ").append(resolveSuperClass(classUnit.getSuperClass())).append(NL).append(NL)
                 .append(generateFields(classUnit.getFields())).append(NL)
@@ -112,13 +112,13 @@ public class JasminGenerator {
     }
 
     private String resolveSuperClass(String superClassName) {
-        String resolvedName = resolveClassImport(superClassName);
+        var resolvedName = resolveClassImport(superClassName);
         return (resolvedName == null || resolvedName.equals("Object")) ?
                 "java/lang/Object" : resolvedName;
     }
 
     private String generateFields(List<Field> fields) {
-        StringBuilder fieldsCode = new StringBuilder();
+        var fieldsCode = new StringBuilder();
 
         for (Field field : fields) {
             fieldsCode.append(".field public ")
@@ -145,11 +145,11 @@ public class JasminGenerator {
         this.labels = new ArrayList<>();
         this.stackSize = this.maxStackSize = 0;
 
-        String params = method.getParams().stream()
+        var params = method.getParams().stream()
                 .map(param -> JasminUtils.convertOllirToJasminType(param.getType().toString()))
                 .collect(Collectors.joining());
 
-        StringBuilder code = new StringBuilder()
+        var code = new StringBuilder()
                 .append("\n.method ")
                 .append(types.getModifier(method.getMethodAccessModifier()))
                 .append(method.isStaticMethod() ? "static " : "")
@@ -158,7 +158,7 @@ public class JasminGenerator {
                 .append(JasminUtils.convertOllirToJasminType(method.getReturnType().toString()))
                 .append(NL);
 
-        StringBuilder bodyCode = new StringBuilder();
+        var bodyCode = new StringBuilder();
         for (var inst : method.getInstructions()) {
             for (int i = 0; !labels.isEmpty() && i < labels.size(); i++) {
                 String label = labels.get(i);
@@ -184,7 +184,7 @@ public class JasminGenerator {
         int limitLocals = method.getVarTable().size();
 
         for (var argument : method.getParams()) {
-            int index1 = argument.toString().indexOf(" ");
+            int index1 = argument.toString().indexOf(SPACE);
             int index2 = argument.toString().indexOf(".");
             if (index1 >= 0 && index2 > index1) {
                 String name = argument.toString().substring(index1+1, index2);
@@ -222,7 +222,7 @@ public class JasminGenerator {
             }
         } else {
             code.append(generateLoad("a", register)).append(NL);
-            Element indexElement = (Element) operand.getChildren().getFirst();
+            var indexElement = (Element) operand.getChildren().getFirst();
             if (indexElement instanceof LiteralElement) {
                 code.append(apply(indexElement));
             } else if (indexElement instanceof Operand indexOperand) {
@@ -283,8 +283,8 @@ public class JasminGenerator {
     }
 
     private String generateBinaryOp(BinaryOpInstruction binaryOp) {
-        StringBuilder code = new StringBuilder();
-        OperationType opType = binaryOp.getOperation().getOpType();
+        var code = new StringBuilder();
+        var opType = binaryOp.getOperation().getOpType();
 
         code.append(apply(binaryOp.getLeftOperand()));
         code.append(apply(binaryOp.getRightOperand()));
@@ -318,7 +318,7 @@ public class JasminGenerator {
     }
 
     private String generateSingleOpCond(SingleOpCondInstruction cond) {
-        StringBuilder code = new StringBuilder();
+        var code = new StringBuilder();
 
         if (cond.getCondition().getInstType() == InstructionType.NOPER) {
             for (Element operand : cond.getOperands()) {
@@ -331,7 +331,7 @@ public class JasminGenerator {
             }
 
             if (binaryOpS != null) {
-                code.append(binaryOpS).append(" ");
+                code.append(binaryOpS).append(SPACE);
                 binaryOpS = null;
             } else {
                 code.append("ifne ");
@@ -353,7 +353,7 @@ public class JasminGenerator {
     }
 
     private String generateOpCond(OpCondInstruction opCond) {
-        StringBuilder code = new StringBuilder();
+        var code = new StringBuilder();
 
         for (Element op : opCond.getOperands()) {
             if (op instanceof LiteralElement) {
@@ -364,8 +364,8 @@ public class JasminGenerator {
             }
         }
 
-        Operation operation = (opCond.getCondition()).getOperation();
-        OperationType opType = operation.getOpType();
+        var operation = (opCond.getCondition()).getOperation();
+        var opType = operation.getOpType();
 
         stackSize -= 2;
 
@@ -381,15 +381,15 @@ public class JasminGenerator {
             default -> throw new NotImplementedException(opType);
         };
 
-        code.append(comparisonInstruction).append(" ")
+        code.append(comparisonInstruction).append(SPACE)
                 .append(opCond.getLabel()).append(NL);
 
         return code.toString();
     }
 
     private String generateUnaryOp(UnaryOpInstruction unaryOp) {
-        StringBuilder code = new StringBuilder();
-        Element operand = unaryOp.getOperand();
+        var code = new StringBuilder();
+        var operand = unaryOp.getOperand();
 
         if (operand instanceof LiteralElement) {
             code.append(apply(operand));
@@ -409,12 +409,12 @@ public class JasminGenerator {
     }
 
     private String generatePutField(PutFieldInstruction putFieldInstruction) {
-        StringBuilder code = new StringBuilder();
+        var code = new StringBuilder();
 
         code.append("aload_0").append(NL);
         this.stackSize++;
 
-        Element value = putFieldInstruction.getValue();
+        var value = putFieldInstruction.getValue();
         if (value instanceof LiteralElement) {
             code.append(apply(value));
         } else if (value instanceof Operand operand) {
@@ -438,7 +438,7 @@ public class JasminGenerator {
         code.append(className)
                 .append("/")
                 .append(fieldName)
-                .append(" ")
+                .append(SPACE)
                 .append(fieldType)
                 .append(NL);
 
@@ -454,30 +454,28 @@ public class JasminGenerator {
     }
 
     private String generateNew(NewInstruction newInstruction) {
-        StringBuilder answer = new StringBuilder();
+        var code = new StringBuilder();
         var args = newInstruction.getOperands();
         if (newInstruction.getCaller().toString().contains("array.<no type>")
                 && args.get(1).getType().toString().equals("INT32")) {
             for (var x : args) {
                 if (x.equals(newInstruction.getCaller())) continue;
                 if (x instanceof LiteralElement) {
-                    answer.append(apply(x));
+                    code.append(apply(x));
                 } else {
                     Operand op = (Operand) x;
                     int reg = currentMethod.getVarTable().get(op.getName()).getVirtualReg();
-                    answer.append(generateLoad("i", reg)).append(NL);
+                    code.append(generateLoad("i", reg)).append(NL);
                 }
             }
-            answer.append("newarray int").append(NL);
+            code.append("newarray int").append(NL);
         }
-        return answer.toString();
+        return code.toString();
     }
 
     private String generateInvokeStatic(InvokeStaticInstruction invokeStatic) {
         var code = new StringBuilder();
-
         var operands = invokeStatic.getOperands();
-
         var className = ((Operand) operands.get(0)).getName();
         var methodName = ((LiteralElement) operands.get(1)).getLiteral().replace("\"", "");
 
@@ -634,33 +632,20 @@ public class JasminGenerator {
 
     private String generateLoad(String type, int reg) {
         this.stackSize++;
-        if (this.stackSize > this.maxStackSize) {
-            this.maxStackSize = this.stackSize;
-        }
-        if (reg < 4) {
-            return type + "load_" + reg;
-        } else {
-            return type + "load " +reg;
-        }
+        if (this.stackSize > this.maxStackSize) this.maxStackSize = this.stackSize;
+        if (reg < 4) return type + "load_" + reg;
+        else return type + "load " +reg;
     }
 
     private String generateStore(String type, int reg) {
         this.stackSize--;
-        if (reg < 4) {
-            return type + "store_" + reg;
-        } else {
-            return type + "store " + reg;
-        }
+        if (reg < 4) return type + "store_" + reg;
+        else return type + "store " + reg;
     }
 
     private String resolveClassImport(String className) {
-        if (className == null) {
-            return null;
-        }
-
-        if (className.equals("this")) {
-            return className;
-        }
+        if (className == null) return null;
+        if (className.equals("this")) return className;
 
         for (String importPath : this.currentClass.getImports()) {
             if (importPath.contains(".")) {
@@ -677,11 +662,8 @@ public class JasminGenerator {
     }
 
     private String generateReturn(ReturnInstruction returnInst) {
-        StringBuilder code = new StringBuilder();
-
-        if (returnInst.getOperand().isEmpty())
-            return "return";
-
+        var code = new StringBuilder();
+        if (returnInst.getOperand().isEmpty()) return "return";
         code.append(apply(returnInst.getOperand().get())).append("ireturn");
         this.stackSize--;
         return code.toString();
