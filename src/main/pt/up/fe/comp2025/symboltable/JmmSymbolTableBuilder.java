@@ -17,9 +17,11 @@ import java.util.stream.Collectors;
 
 import static pt.up.fe.comp2025.ast.Kind.*;
 
+/**
+ * Builds a symbol table for the whole program, including correct handling of array types.
+ */
 public class JmmSymbolTableBuilder {
 
-    // In case we want to already check for some semantic errors during symbol table building.
     private List<Report> reports;
 
     public List<Report> getReports() {
@@ -32,126 +34,100 @@ public class JmmSymbolTableBuilder {
                 node.getLine(),
                 node.getColumn(),
                 message,
-                null);
+                null
+        );
     }
 
     public JmmSymbolTable build(JmmNode root) {
         reports = new ArrayList<>();
 
-        SpecsCheck.checkArgument(Kind.PROGRAM.check(root), () -> "Expected a PROGRAM node: " + root);
+        SpecsCheck.checkArgument(PROGRAM.check(root), () -> "Expected a PROGRAM node: " + root);
 
         var classDecl = root.getChildren().stream()
-                .filter(child -> Kind.CLASS_DECL.check(child))
+                .filter(child -> CLASS_DECL.check(child))
                 .findFirst()
-                .orElseThrow(() -> new RuntimeException("No class declaration found in the program."));
+                .orElseThrow(() -> new RuntimeException("No class declaration found."));
 
-        String className = classDecl.get("name");
+        String className  = classDecl.get("name");
         String superClass = classDecl.hasAttribute("superName") ? classDecl.get("superName") : null;
-        var methods = buildMethods(classDecl);
-        var returnTypes = buildReturnTypes(classDecl);
-        var params = buildParams(classDecl);
-        var locals = buildLocals(classDecl);
-        var imports = buildImports(root);
-        var fields = buildFields(classDecl);
 
-        return new JmmSymbolTable(className, superClass, methods, returnTypes, params, locals, imports, fields);
+        var methods     = buildMethods(classDecl);
+        var returnTypes = buildReturnTypes(classDecl);
+        var params      = buildParams(classDecl);
+        var locals      = buildLocals(classDecl);
+        var imports     = buildImports(root);
+        var fields      = buildFields(classDecl);
+
+        return new JmmSymbolTable(className, superClass,
+                methods, returnTypes, params,
+                locals, imports, fields);
     }
 
+    private List<String> buildMethods(JmmNode classDecl) {
+        return classDecl.getChildren(METHOD_DECL)
+                .stream()
+                .map(m -> m.get("name"))
+                .collect(Collectors.toList());
+    }
 
     private Map<String, Type> buildReturnTypes(JmmNode classDecl) {
-        Map<String, Type> map = new HashMap<>();
-
+        var map = new HashMap<String,Type>();
         for (var method : classDecl.getChildren(METHOD_DECL)) {
-            var name = method.get("name");
-            var typeNodes = method.getChildren(TYPE);
-            var returnType = TypeUtils.convertType(typeNodes.getFirst());
+            String name = method.get("name");
+            JmmNode returnTypeNode = method.getChild(0);
+            Type returnType = TypeUtils.convertType(returnTypeNode);
             map.put(name, returnType);
         }
-
         return map;
     }
 
-
     private Map<String, List<Symbol>> buildParams(JmmNode classDecl) {
-        Map<String, List<Symbol>> map = new HashMap<>();
-
-        System.out.println("[DEBUG] Início do buildParams()");
-
+        var map = new HashMap<String,List<Symbol>>();
         for (var method : classDecl.getChildren(METHOD_DECL)) {
-            var name = method.get("name");
-            System.out.println("  > Método: " + name);
-
+            String name = method.get("name");
             List<Symbol> params = new ArrayList<>();
-            for (var paramNode : method.getChildren(PARAM)) {
-                var typeNode = paramNode.getChild(0);
-                var paramName = paramNode.get("name");
-
-                var type = TypeUtils.convertType(typeNode);
-
-                System.out.println("    - Param: " + paramName);
-                System.out.println("      Kind do tipo: " + typeNode.getKind());
-                System.out.println("      Tipo inferido: " + type.getName() + (type.isArray() ? "[]" : ""));
-
+            for (var param : method.getChildren(PARAM)) {
+                JmmNode typeNode = param.getChild(0);
+                String paramName = param.get("name");
+                Type type = TypeUtils.convertType(typeNode);
                 params.add(new Symbol(type, paramName));
             }
-
             map.put(name, params);
         }
-
-        System.out.println("[DEBUG] Fim do buildParams()");
         return map;
     }
 
     private Map<String, List<Symbol>> buildLocals(JmmNode classDecl) {
-        Map<String, List<Symbol>> map = new HashMap<>();
-
+        var map = new HashMap<String,List<Symbol>>();
         for (var method : classDecl.getChildren(METHOD_DECL)) {
-            var name = method.get("name");
-
+            String name = method.get("name");
             List<Symbol> locals = new ArrayList<>();
-            for (var varDeclNode : method.getChildren(VAR_DECL)) {
-                var typeNode = varDeclNode.getChild(0);
-                var type = TypeUtils.convertType(typeNode);
-
-                var varName = varDeclNode.get("name");
-
+            for (var varDecl : method.getChildren(VAR_DECL)) {
+                JmmNode typeNode = varDecl.getChild(0);
+                String varName = varDecl.get("name");
+                Type type = TypeUtils.convertType(typeNode);
                 locals.add(new Symbol(type, varName));
             }
-
             map.put(name, locals);
         }
-
         return map;
     }
 
-    private List<String> buildMethods(JmmNode classDecl) {
-
-        var methods = classDecl.getChildren(METHOD_DECL).stream()
-                .map(method -> method.get("name"))
-                .toList();
-
-        return methods;
+    private List<String> buildImports(JmmNode root) {
+        return root.getChildren("ImportDecl")
+                .stream()
+                .map(n -> n.get("ID"))
+                .collect(Collectors.toList());
     }
-
-    private static List<String> buildImports(JmmNode root) {
-        List<JmmNode> importList = root.getChildren("ImportDecl");
-        return importList.stream().map(node -> node.get("ID")).toList();
-    }
-
 
     private List<Symbol> buildFields(JmmNode classDecl) {
         List<Symbol> fields = new ArrayList<>();
-
-        for (var fieldNode : classDecl.getChildren(VAR_DECL)) {
-            var typeNode = fieldNode.getChild(0);
-            var type = TypeUtils.convertType(typeNode);
-
-            var fieldName = fieldNode.get("name");
-
-            fields.add(new Symbol(type, fieldName));
+        for (var field : classDecl.getChildren(VAR_DECL)) {
+            JmmNode typeNode = field.getChild(0);
+            String name = field.get("name");
+            Type type = TypeUtils.convertType(typeNode);
+            fields.add(new Symbol(type, name));
         }
-
         return fields;
     }
-
 }

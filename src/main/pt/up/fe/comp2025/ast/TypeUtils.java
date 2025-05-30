@@ -60,6 +60,11 @@ public class TypeUtils {
             throw new RuntimeException("Type node is null.");
         }
 
+        // ** 1) UNWRAP the outer `Type` node (added) **
+        if (typeNode.getKind().equals("Type")) {
+            return convertType(typeNode.getChild(0));
+        }
+
         if (typeNode.getKind().equals("SimpleType")) {
             typeNode = typeNode.getChild(0);
         }

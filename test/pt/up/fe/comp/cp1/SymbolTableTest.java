@@ -5,7 +5,7 @@ import pt.up.fe.comp.TestUtils;
 import pt.up.fe.comp.jmm.analysis.JmmSemanticsResult;
 import pt.up.fe.specs.util.SpecsIo;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.*;
 
 /**
  * Test variable lookup.
@@ -129,5 +129,30 @@ public class SymbolTableTest {
         assertEquals("Parameter 1", "int", parameters.get(0).getType().getName());
         assertEquals("Parameter 2", "boolean", parameters.get(1).getType().getName());
         assertEquals("Parameter 3", "Parameters", parameters.get(2).getType().getName());
+    }
+
+    @Test
+    public void symbolTableHandlesArrays() {
+        // Analisa o ficheiro que definimos em resources
+        var semantics = getSemanticsResult("symboltable/ArraySymbolTable.jmm");
+        // Não deve haver erros sintáticos nem semânticos
+        TestUtils.noErrors(semantics.getReports());
+
+        var table = semantics.getSymbolTable();
+        // Verifica que o campo 'f' é int[]
+        var f = table.getFields().stream()
+                .filter(s -> s.getName().equals("f"))
+                .findAny().orElseThrow();
+        assertTrue("Esperava f ser array", f.getType().isArray());
+        assertEquals("int", f.getType().getName());
+
+        // Verifica que o campo 'g' é boolean[][]
+        var g = table.getFields().stream()
+                .filter(s -> s.getName().equals("g"))
+                .findAny().orElseThrow();
+        assertTrue("Esperava f ser array", f.getType().isArray());
+        assertEquals("Esperava boolean[]", "boolean[]",
+                f.getType().getName() + "[]");
+        assertEquals("boolean[]", g.getType().toString());
     }
 }
