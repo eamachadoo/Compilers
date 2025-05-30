@@ -27,7 +27,7 @@ public class CallToUndeclaredMethod extends AnalysisVisitor {
     private Void visitSimpleMethodCall(JmmNode methodCall, SymbolTable table) {
         String methodName = methodCall.get("name");
 
-        if (!table.getMethods().contains(methodName)) {
+        if (!table.getMethods().contains(methodName) && table.getSuper() == null && table.getImports().isEmpty()) {
             addReport(Report.newError(
                     Stage.SEMANTIC,
                     methodCall.getLine(),
@@ -44,31 +44,26 @@ public class CallToUndeclaredMethod extends AnalysisVisitor {
         String methodName = methodCall.get("name");
         JmmNode receiver = methodCall.getChild(0);
 
-        // 1. If 'this.bar()' or 'bar()', it's valid if bar is in this class, superclass, or imported
-        if (receiver.getKind().equals("This")) {
-            if (!isMethodDeclared(methodName, table)) {
-                report(methodCall, methodName);
-            }
-            return null;
-        }
-
-        // 2. If it's a call like 'a.bar()', try to infer the type of 'a'
         TypeUtils typeUtils = new TypeUtils(table);
-        String varType = typeUtils.getExprType(receiver,table).getName(); // e.g., A
+        String receiverType = typeUtils.getExprType(receiver, table).getName();
 
-        if (table.getClassName().equals(varType)) {
-            // Case: same class
-            if (!table.getMethods().contains(methodName)) {
-                report(methodCall, methodName);
-            }
-        } else if (varType.equals(table.getSuper())) {
-            // Case: method in superclass
-            // We assume valid
-        } else if (table.getImports().stream().anyMatch(imp -> imp.endsWith(varType))) {
-            // Case: method in imported class
-            // We assume valid
-        } else {
-            // We don't recognize this type: we assume the method is not declared
+        boolean methodDeclaredLocally = table.getMethods().contains(methodName);
+        boolean receiverIsThis = receiver.getKind().equals("This");
+        boolean receiverIsCurrentClass = receiverType.equals(table.getClassName());
+        boolean receiverIsSuperClass = receiverType.equals(table.getSuper());
+        boolean receiverIsImported = table.getImports().stream().anyMatch(imp ->
+                imp.endsWith(receiverType) || imp.equals(receiverType));
+        boolean currentClassExtendsImported = table.getSuper() != null &&
+                table.getImports().stream().anyMatch(imp ->
+                        imp.endsWith(table.getSuper()) || imp.equals(table.getSuper()));
+
+        boolean assumeMethodExists =
+                methodDeclaredLocally ||
+                        receiverIsSuperClass ||
+                        receiverIsImported ||
+                        (receiverType.equals(table.getClassName()) && currentClassExtendsImported);
+
+        if (!assumeMethodExists) {
             report(methodCall, methodName);
         }
 
