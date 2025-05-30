@@ -323,7 +323,7 @@ public class JasminGenerator {
         if (cond.getCondition().getInstType() == InstructionType.NOPER) {
             for (Element operand : cond.getOperands()) {
                 if (operand instanceof LiteralElement) {
-                    code.append(generators.apply(operand));
+                    code.append(apply(operand));
                 } else if (operand instanceof Operand op) {
                     int register = currentMethod.getVarTable().get(op.getName()).getVirtualReg();
                     code.append(generateLoad("i", register)).append(NL);
@@ -357,7 +357,7 @@ public class JasminGenerator {
 
         for (Element op : opCond.getOperands()) {
             if (op instanceof LiteralElement) {
-                code.append(generators.apply(op));
+                code.append(apply(op));
             } else if (op instanceof Operand operand) {
                 int register = currentMethod.getVarTable().get(operand.getName()).getVirtualReg();
                 code.append(generateLoad("i", register)).append(NL);
@@ -392,7 +392,7 @@ public class JasminGenerator {
         Element operand = unaryOp.getOperand();
 
         if (operand instanceof LiteralElement) {
-            code.append(generators.apply(operand));
+            code.append(apply(operand));
         } else if (operand instanceof Operand op) {
             int register = currentMethod.getVarTable().get(op.getName()).getVirtualReg();
             code.append(generateLoad("i", register)).append(NL);
@@ -461,7 +461,7 @@ public class JasminGenerator {
             for (var x : args) {
                 if (x.equals(callInstruction.getCaller())) continue;
                 if (x instanceof LiteralElement) {
-                    answer.append(generators.apply(x));
+                    answer.append(apply(x));
                 } else {
                     Operand op = (Operand) x;
                     int reg = currentMethod.getVarTable().get(op.getName()).getVirtualReg();
@@ -561,7 +561,7 @@ public class JasminGenerator {
         var args = invokeVirtual.getArguments();
         for (var arg : args) {
             if (arg instanceof LiteralElement) {
-                code.append(generators.apply(arg));
+                code.append(apply(arg));
             } else if (arg instanceof Operand op) {
                 var reg = currentMethod.getVarTable().get(op.getName()).getVirtualReg();
                 switch (op.getType().toString()) {
@@ -622,7 +622,7 @@ public class JasminGenerator {
             var reg = currentMethod.getVarTable().get(operand.getName()).getVirtualReg();
             code.append(generateLoad("a", reg)).append(NL);
         } else if (caller instanceof LiteralElement) {
-            code.append(generators.apply(caller));
+            code.append(apply(caller));
         } else {
             throw new NotImplementedException("Unsupported caller type: " + caller.getClass().getName());
         }
