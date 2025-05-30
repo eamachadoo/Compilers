@@ -98,14 +98,14 @@ public class JasminGenerator {
         this.imports = classUnit.getImports();
 
         StringBuilder code = new StringBuilder()
-            .append(".class ").append(resolveClassImport(ollirResult.getOllirClass().getClassName())).append(NL)
-            .append(".super ").append(resolveSuperClass(classUnit.getSuperClass())).append(NL).append(NL)
-            .append(generateFields(classUnit.getFields())).append(NL)
-            .append(generateDefaultConstructor(resolveSuperClass(classUnit.getSuperClass())));
+                .append(".class ").append(resolveClassImport(ollirResult.getOllirClass().getClassName())).append(NL)
+                .append(".super ").append(resolveSuperClass(classUnit.getSuperClass())).append(NL).append(NL)
+                .append(generateFields(classUnit.getFields())).append(NL)
+                .append(generateDefaultConstructor(resolveSuperClass(classUnit.getSuperClass())));
 
         ollirResult.getOllirClass().getMethods().stream()
-            .filter(method -> !method.isConstructMethod())
-            .forEach(method -> code.append(apply(method)));
+                .filter(method -> !method.isConstructMethod())
+                .forEach(method -> code.append(apply(method)));
 
         this.currentClass = null;
         return code.toString();
@@ -114,7 +114,7 @@ public class JasminGenerator {
     private String resolveSuperClass(String superClassName) {
         String resolvedName = resolveClassImport(superClassName);
         return (resolvedName == null || resolvedName.equals("Object")) ?
-               "java/lang/Object" : resolvedName;
+                "java/lang/Object" : resolvedName;
     }
 
     private String generateFields(List<Field> fields) {
@@ -122,10 +122,10 @@ public class JasminGenerator {
 
         for (Field field : fields) {
             fieldsCode.append(".field public ")
-                     .append(field.getFieldName())
-                     .append(SPACE)
-                     .append(JasminUtils.convertOllirToJasminType(field.getFieldType().toString()))
-                     .append(NL);
+                    .append(field.getFieldName())
+                    .append(SPACE)
+                    .append(JasminUtils.convertOllirToJasminType(field.getFieldType().toString()))
+                    .append(NL);
         }
 
         return fieldsCode.toString();
@@ -133,11 +133,11 @@ public class JasminGenerator {
 
     private String generateDefaultConstructor(String superClass) {
         return ";default constructor" + NL +
-               ".method public <init>()V" + NL +
-               TAB + "aload_0" + NL +
-               TAB + "invokespecial " + superClass + "/<init>()V" + NL +
-               TAB + "return" + NL +
-               ".end method" + NL;
+                ".method public <init>()V" + NL +
+                TAB + "aload_0" + NL +
+                TAB + "invokespecial " + superClass + "/<init>()V" + NL +
+                TAB + "return" + NL +
+                ".end method" + NL;
     }
 
     private String generateMethod(Method method) {
@@ -150,13 +150,13 @@ public class JasminGenerator {
                 .collect(Collectors.joining());
 
         StringBuilder code = new StringBuilder()
-            .append("\n.method ")
-            .append(types.getModifier(method.getMethodAccessModifier()))
-            .append(method.isStaticMethod() ? "static " : "")
-            .append(method.getMethodName())
-            .append("(").append(params).append(")")
-            .append(JasminUtils.convertOllirToJasminType(method.getReturnType().toString()))
-            .append(NL);
+                .append("\n.method ")
+                .append(types.getModifier(method.getMethodAccessModifier()))
+                .append(method.isStaticMethod() ? "static " : "")
+                .append(method.getMethodName())
+                .append("(").append(params).append(")")
+                .append(JasminUtils.convertOllirToJasminType(method.getReturnType().toString()))
+                .append(NL);
 
         StringBuilder bodyCode = new StringBuilder();
         for (var inst : method.getInstructions()) {
@@ -172,9 +172,9 @@ public class JasminGenerator {
         }
 
         code.append(TAB).append(".limit stack ").append(maxStackSize).append(NL)
-            .append(TAB).append(".limit locals ").append(calculateLocalLimit(method)).append(NL)
-            .append(bodyCode)
-            .append(".end method\n");
+                .append(TAB).append(".limit locals ").append(calculateLocalLimit(method)).append(NL)
+                .append(bodyCode)
+                .append(".end method\n");
 
         currentMethod = null;
         return code.toString();
@@ -215,7 +215,7 @@ public class JasminGenerator {
         if (operand.getChildren().isEmpty()) {
             code.append(apply(assign.getRhs()));
             if (operandType.endsWith("[]") ||
-                !(operandType.equals("INT32") || operandType.equals("BOOLEAN"))) {
+                    !(operandType.equals("INT32") || operandType.equals("BOOLEAN"))) {
                 code.append(generateStore("a", register)).append(NL);
             } else {
                 code.append(generateStore("i", register)).append(NL);
@@ -273,7 +273,7 @@ public class JasminGenerator {
 
         String loadType;
         if (typeStr.endsWith("[]") ||
-            !(typeStr.equals("INT32") || typeStr.equals("BOOLEAN"))) {
+                !(typeStr.equals("INT32") || typeStr.equals("BOOLEAN"))) {
             loadType = "a";
         } else {
             loadType = "i";
@@ -300,7 +300,7 @@ public class JasminGenerator {
             case OR -> code.append("ior").append(NL);
             case ANDB -> code.append("iand").append(NL);
             case LTH, LTE, GTE, GTH, EQ, NEQ ->
-                this.binaryOpS = getComparisonOp(opType);
+                    this.binaryOpS = getComparisonOp(opType);
             default -> throw new NotImplementedException(opType);
         }
 
@@ -382,7 +382,7 @@ public class JasminGenerator {
         };
 
         code.append(comparisonInstruction).append(" ")
-            .append(opCond.getLabel()).append(NL);
+                .append(opCond.getLabel()).append(NL);
 
         return code.toString();
     }
@@ -420,7 +420,7 @@ public class JasminGenerator {
         } else if (value instanceof Operand operand) {
             int reg = currentMethod.getVarTable().get(operand.getName()).getVirtualReg();
             String loadType = operand.getType().toString().equals("INT32") ||
-                              operand.getType().toString().equals("BOOLEAN") ? "i" : "a";
+                    operand.getType().toString().equals("BOOLEAN") ? "i" : "a";
             code.append(generateLoad(loadType, reg)).append(NL);
         } else {
             code.append(apply(value));
@@ -429,18 +429,18 @@ public class JasminGenerator {
         code.append("putfield ");
 
         String className = resolveClassImport(
-            JasminUtils.getFuncObj(putFieldInstruction.getOperands().getFirst().toString()));
+                JasminUtils.getFuncObj(putFieldInstruction.getOperands().getFirst().toString()));
 
         String fieldName = putFieldInstruction.getField().getName();
         String fieldType = JasminUtils.convertOllirToJasminType(
-            putFieldInstruction.getField().getType().toString());
+                putFieldInstruction.getField().getType().toString());
 
         code.append(className)
-            .append("/")
-            .append(fieldName)
-            .append(" ")
-            .append(fieldType)
-            .append(NL);
+                .append("/")
+                .append(fieldName)
+                .append(" ")
+                .append(fieldType)
+                .append(NL);
 
         this.stackSize -= 2;
 
@@ -453,13 +453,13 @@ public class JasminGenerator {
                 getFieldInstruction.getField().getName() + SPACE + JasminUtils.convertOllirToJasminType(getFieldInstruction.getField().getType().toString()) + NL;
     }
 
-    private String generateNew(CallInstruction callInstruction) {
+    private String generateNew(NewInstruction newInstruction) {
         StringBuilder answer = new StringBuilder();
-        var args = callInstruction.getOperands();
-        if (callInstruction.getCaller().toString().contains("array.<no type>")
+        var args = newInstruction.getOperands();
+        if (newInstruction.getCaller().toString().contains("array.<no type>")
                 && args.get(1).getType().toString().equals("INT32")) {
             for (var x : args) {
-                if (x.equals(callInstruction.getCaller())) continue;
+                if (x.equals(newInstruction.getCaller())) continue;
                 if (x instanceof LiteralElement) {
                     answer.append(apply(x));
                 } else {
