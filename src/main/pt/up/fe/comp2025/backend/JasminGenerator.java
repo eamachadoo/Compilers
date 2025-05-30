@@ -30,10 +30,6 @@ public class JasminGenerator {
 
     private final OllirResult ollirResult;
 
-    int maxByte = java.lang.Byte.MAX_VALUE;
-
-    int maxShort = java.lang.Short.MAX_VALUE;
-
     List<Report> reports;
     List<String> imports;
     List<String> labels;
@@ -76,7 +72,6 @@ public class JasminGenerator {
         generators.put(UnaryOpInstruction.class, this::generateUnaryOp);
         generators.put(PutFieldInstruction.class, this::generatePutField);
         generators.put(GetFieldInstruction.class, this::generateGetField);
-        //generators.put(CallInstruction.class, this::generateCall);
         generators.put(NewInstruction.class, this::generateNew);
         generators.put(InvokeSpecialInstruction.class, this::generateInvokeSpecial);
         generators.put(InvokeStaticInstruction.class, this::generateInvokeStatic);
