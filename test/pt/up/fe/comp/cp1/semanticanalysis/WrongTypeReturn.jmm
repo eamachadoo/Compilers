@@ -1,0 +1,5 @@
+class WrongTypeReturn {
+    public boolean m() {
+        return 5;
+    }
+}

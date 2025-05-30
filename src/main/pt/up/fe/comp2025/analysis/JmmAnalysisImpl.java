@@ -39,7 +39,10 @@ public class JmmAnalysisImpl implements JmmAnalysis {
                 new IncompatibleArguments(),
                 new IncompatibleReturn(),
                 new ArrayPlusInt(),
-                new ArrayAssignmentCheck());
+                new ArrayAssignmentCheck(),
+                new DuplicateVariableCheck(),
+                new MissingReturnCheck()
+        );
     }
 
     @Override

@@ -1,0 +1,5 @@
+class VarargsMisuse {
+    public void m(int... a, int b) {
+        // varargs deve ser sempre último parâmetro
+    }
+}

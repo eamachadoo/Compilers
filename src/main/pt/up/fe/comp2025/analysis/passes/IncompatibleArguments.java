@@ -30,7 +30,7 @@ public class IncompatibleArguments extends AnalysisVisitor {
         var methodName = methodCall.get("name");
 
         var receiver = methodCall.getChild(0);
-        var receiverType = new TypeUtils(table).getExprType(receiver);
+        var receiverType = new TypeUtils(table).getExprType(receiver,table);
 
         if (receiverType == null) {
             return null;
@@ -77,7 +77,7 @@ public class IncompatibleArguments extends AnalysisVisitor {
         for (int i = 0; i < arguments.size(); i++) {
             var argument = arguments.get(i);
             var paramType = i < paramTypes.size() ? paramTypes.get(i).getType() : paramTypes.get(paramTypes.size() - 1).getType();
-            var argType = new TypeUtils(table).getExprType(argument);
+            var argType = new TypeUtils(table).getExprType(argument,table);
 
             if (argType == null) {
                 continue;

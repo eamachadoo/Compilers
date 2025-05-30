@@ -28,10 +28,10 @@ public class ArrayInitCheck extends AnalysisVisitor {
             return null;
         }
 
-        var firstElementType = new TypeUtils(table).getExprType(elements.get(0));
+        var firstElementType = new TypeUtils(table).getExprType(elements.get(0),table);
 
         for (var element : elements) {
-            var elementType = new TypeUtils(table).getExprType(element);
+            var elementType = new TypeUtils(table).getExprType(element,table);
 
             if (!elementType.getName().equals(firstElementType.getName())) {
                 var message = String.format("Array initialization contains incompatible types: expected '%s', found '%s'.",

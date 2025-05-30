@@ -74,7 +74,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         computation.append(lhs.getComputation());
         computation.append(rhs.getComputation());
 
-        Type resType = types.getExprType(node);
+        Type resType = types.getExprType(node,table);
         String resOllirType = ollirTypes.toOllirType(resType);
         String code = ollirTypes.nextTemp() + resOllirType;
 
@@ -82,7 +82,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
                 .append(ASSIGN).append(resOllirType).append(SPACE)
                 .append(lhs.getCode()).append(SPACE);
 
-        Type type = types.getExprType(node);
+        Type type = types.getExprType(node,table);
         computation.append(op).append(ollirTypes.toOllirType(type)).append(SPACE)
                 .append(rhs.getCode()).append(END_STMT);
 
@@ -225,7 +225,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         computation.append(arrayResult.getComputation());
         computation.append(indexResult.getComputation());
 
-        Type elementType = types.getExprType(node);
+        Type elementType = types.getExprType(node,table);
         String ollirElementType = ollirTypes.toOllirType(elementType);
 
         String tempVar = generateTempAssignment(arrayResult.getCode() + "[" + indexResult.getCode() + "]", ollirElementType, computation);
@@ -251,7 +251,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
 
         Type returnType;
         try {
-            returnType = types.getExprType(node);
+            returnType = types.getExprType(node,table);
         } catch (RuntimeException e) {
             if (e.getMessage().startsWith("Method not found")) {
                 String targetName = targetExpr.getKind().equals("VarRefExpr") ? targetExpr.get("name") : "";

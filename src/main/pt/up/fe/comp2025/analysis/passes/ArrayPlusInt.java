@@ -25,8 +25,9 @@ public class ArrayPlusInt extends AnalysisVisitor {
         var leftOperand = binaryExpr.getChild(0);
         var rightOperand = binaryExpr.getChild(1);
 
-        var leftType = new TypeUtils(table).getExprType(leftOperand);
-        var rightType = new TypeUtils(table).getExprType(rightOperand);
+        TypeUtils utils = new TypeUtils(table);
+        var leftType = utils.getExprType(leftOperand,table);
+        var rightType = utils.getExprType(rightOperand,table);
 
         if (leftType.isArray() || rightType.isArray()) {
             var operator = binaryExpr.get("op");

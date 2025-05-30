@@ -1,0 +1,7 @@
+class ArrayAssignmentWrong {
+    public void m() {
+        int[] arr;
+        arr = new int[5];
+        arr[0] = true; // tipo boolean não cabe em int[]
+    }
+}
