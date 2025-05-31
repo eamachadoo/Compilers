@@ -23,6 +23,7 @@ public enum Kind {
     PARAM,
     STMT,
     ASSIGN_STMT,
+    ARRAY_ASSIGN_STMT,
     RETURN_STMT,
     EXPR,
     BINARY_EXPR,
