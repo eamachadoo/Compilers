@@ -146,9 +146,7 @@ public class JasminGenerator {
         var codeAux = new StringBuilder();
 
         var isStatic = method.isStaticMethod() ? "static " : "";
-        var modifier = method.getMethodAccessModifier() != AccessModifier.DEFAULT
-                ? method.getMethodAccessModifier().name().toLowerCase() + " "
-                : "";
+        var modifier = types.getModifier(method.getMethodAccessModifier());
         var methodName = method.getMethodName();
         var returnType = JasminUtils.convertOllirToJasminType(method.getReturnType().toString());
 
@@ -164,7 +162,7 @@ public class JasminGenerator {
                     i--;
                 }
             }
-            var instCode = StringLines.getLines(generators.apply(inst))
+            var instCode = StringLines.getLines(apply(inst))
                     .stream()
                     .collect(Collectors.joining(NL + TAB, TAB, NL));
             codeAux.append(instCode);
@@ -217,19 +215,19 @@ public class JasminGenerator {
 
             var child = operand.getChildren().get(0);
             if (child instanceof LiteralElement) {
-                code.append(generators.apply(child));
+                code.append(apply(child));
             } else if (child instanceof Operand ind) {
                 int reg2 = currentMethod.getVarTable().get(ind.getName()).getVirtualReg();
                 code.append(generateLoad("i", reg2)).append(NL);
             }
 
-            code.append(generators.apply(assign.getRhs()));
+            code.append(apply(assign.getRhs()));
             code.append("iastore").append(NL);
             this.stackSize -= 3;
             return code.toString();
         }
 
-        code.append(generators.apply(assign.getRhs()));
+        code.append(apply(assign.getRhs()));
 
         var type = operand.getType().toString();
         if (type.endsWith("[]")) {
@@ -458,7 +456,7 @@ public class JasminGenerator {
                 for (var arg : args) {
                     if (arg.equals(newInstruction.getCaller())) continue;
                     if (arg instanceof LiteralElement) {
-                        code.append(generators.apply(arg));
+                        code.append(apply(arg));
                     } else if (arg instanceof Operand op) {
                         int reg = currentMethod.getVarTable().get(op.getName()).getVirtualReg();
                         code.append(generateLoad("i", reg)).append(NL);
@@ -478,7 +476,7 @@ public class JasminGenerator {
                 int reg = currentMethod.getVarTable().get(operand.getName()).getVirtualReg();
                 code.append(generateLoad("i", reg)).append(NL);
             } else if (arg instanceof LiteralElement) {
-                code.append(generators.apply(arg));
+                code.append(apply(arg));
             }
         }
 
