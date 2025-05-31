@@ -319,6 +319,4 @@ public class SemanticAnalysisTest {
         );
         TestUtils.noErrors(result.getReports());
     }
-
-
 }
