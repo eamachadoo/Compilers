@@ -61,6 +61,18 @@ public class JasminUtils {
     }
 
     /**
+     * Determines the load type based on the OLLIR type string
+     * @param typeStr The OLLIR type string
+     * @return "i" for integer types, "a" for array or other types
+     */
+    public static String determineLoadType(String typeStr) {
+        if (typeStr.endsWith("[]") || !(typeStr.equals("INT32") || typeStr.equals("BOOLEAN"))) {
+            return "a";
+        }
+        return "i";
+    }
+
+    /**
      * Converts an OLLIR type to a Jasmin type descriptor
      * @param accessModifier The OLLIR type to convert
      * @return The corresponding Jasmin type descriptor
