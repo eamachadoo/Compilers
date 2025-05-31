@@ -272,6 +272,55 @@ public class SemanticAnalysisTest {
         TestUtils.mustFail(result);
     }
 
+    @Test
+    public void arrayAssignTypeMismatch() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ArrayAssignTypeMismatch.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void arrayIndexWrongType() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ArrayIndexWrongType.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void arrayValidAccess() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ArrayValidAccess.jmm")
+        );
+        TestUtils.noErrors(result.getReports());
+    }
+
+    @Test
+    public void arrayNestedAssignWrongType() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ArrayNestedAssignWrongType.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void arrayAssignCorrectType() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ArrayAssignCorrectType.jmm")
+        );
+        TestUtils.noErrors(result.getReports());
+    }
+
+    @Test
+    public void arrayMultidimSymbolTableHandling() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ArrayMultidimSymbolTableHandling.jmm")
+        );
+        TestUtils.noErrors(result.getReports());
+    }
+
+
 
 
 
