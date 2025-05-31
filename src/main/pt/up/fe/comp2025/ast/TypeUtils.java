@@ -56,51 +56,43 @@ public class TypeUtils {
      * Converts a JmmNode representing a type into a Type object.
      */
     public static Type convertType(JmmNode typeNode) {
-        if (typeNode == null) {
-            throw new RuntimeException("Type node is null.");
-        }
+        if (typeNode == null) throw new RuntimeException("Type node is null.");
 
-        // ** 1) UNWRAP the outer `Type` node (added) **
-        if (typeNode.getKind().equals("Type")) {
-            return convertType(typeNode.getChild(0));
+        int dimensions = 0;
+        while (typeNode.getKind().equals("ArrayType")) {
+            dimensions++;
+            typeNode = typeNode.getChild(0);
         }
 
         if (typeNode.getKind().equals("SimpleType")) {
             typeNode = typeNode.getChild(0);
         }
 
-        if (typeNode.getKind().equals("ArrayType")) {
-            var innerType = convertType(typeNode.getChild(0));
-            return new Type(innerType.getName(), true);
-        }
-
-        return switch (typeNode.getKind()) {
-            case "IntegerLiteral" -> newIntType();
-            case "BooleanLiteral" -> newBooleanType();
-            case "StringLiteral" -> newStringType();
-            case "ArrayLiteral" -> {
-                if (typeNode.getNumChildren() > 0) {
-                    var firstElement = typeNode.getChild(0);
-                    var elementType = convertType(firstElement);
-                    yield new Type(elementType.getName(), true);
-                }
-                yield new Type("int", true);
-            }
+        String typeName = switch (typeNode.getKind()) {
+            case "IntegerLiteral" -> "int";
+            case "BooleanLiteral" -> "boolean";
+            case "StringLiteral" -> "String";
             case "VarargsType", "VarargsTypeAlt" -> {
-                var innerTypeNode = typeNode.getChild(0);
-                var innerType = convertType(innerTypeNode);
-                yield new Type(innerType.getName(), true);
+                var innerType = convertType(typeNode.getChild(0));
+                dimensions++; // varargs = array
+                yield innerType.getName();
             }
             case "BinaryExpr" -> {
-                String operator = typeNode.get("op");
-                yield switch (operator) {
-                    case "+", "-", "*", "/" -> newIntType();
-                    case "==", "!=", "<", "<=", ">", ">=", "&&", "||" -> newBooleanType();
-                    default -> throw new IllegalStateException("Unexpected operator: " + operator);
+                String op = typeNode.get("op");
+                yield switch (op) {
+                    case "+", "-", "*", "/" -> "int";
+                    case "==", "!=", "<", "<=", ">", ">=", "&&", "||" -> "boolean";
+                    default -> throw new IllegalStateException("Unexpected operator: " + op);
                 };
             }
-            default -> new Type(typeNode.get("name"), false);
+            default -> typeNode.hasAttribute("name") ? typeNode.get("name") : "unknown";
         };
+
+        Type result = new Type(typeName, dimensions > 0);
+        if (dimensions > 0) {
+            result.putObject("dim", dimensions); // Guarda o número de dimensões extra
+        }
+        return result;
     }
 
     /**
