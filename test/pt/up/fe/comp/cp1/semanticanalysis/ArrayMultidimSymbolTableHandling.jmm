@@ -5,7 +5,7 @@ class ArrayMultidimSymbolTableHandling {
     public void m() {
         mat = new boolean[2][3];
         vec = new int[4];
-        mat[0][1] = true;
+        mat[0] = true;
         vec[0] = 1;
     }
 }
