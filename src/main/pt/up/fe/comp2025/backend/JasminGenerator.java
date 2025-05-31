@@ -457,7 +457,9 @@ public class JasminGenerator {
         System.out.println("-- NEW");
         var code = new StringBuilder();
         var args = newInstruction.getOperands();
-        if(newInstruction.getCaller().toString().equals("Operand: array.<no type>")){
+        //System.out.println("ARGS: " + args);
+        if(newInstruction.getCaller().toString().equals("Operand: array.INT32[]")) {
+            //System.out.println("NEW INS ----" + newInstruction.getCaller());
             if(newInstruction.getOperands().get(1).getType().toString().equals("INT32")) {
                 for( var x : args){
                     if(x.equals(newInstruction.getCaller())){continue;}
@@ -471,6 +473,7 @@ public class JasminGenerator {
                     }
                 }
                 code.append("newarray int"+NL);
+                //System.out.println("NEWARRAY INT .... " + code);
             }
         }
         return code.toString();
@@ -481,7 +484,7 @@ public class JasminGenerator {
         System.out.println("-- INVOKESTATIC");
 
         var args = invokeStatic.getArguments();
-
+        //System.out.println("ARGS: " + args);
         for(var x : args){
             if(x.getClass().toString().equals("class org.specs.comp.ollir.Operand")){
                 var operand = (Operand) x;
@@ -510,7 +513,7 @@ public class JasminGenerator {
             code.append(JasminUtils.convertOllirToJasminType(x.getType().toString()));
         }
         code.append(")" + JasminUtils.convertOllirToJasminType(invokeStatic.getReturnType().toString()) + NL);
-
+        //System.out.println("INVOKESTATIC .... " + code);
         return code.toString();
     }
 
