@@ -118,6 +118,15 @@ public class TypeUtils {
                 }
                 yield new Type(baseType.getName(), false);
             }
+            case "PropertyAccess" -> {
+                var baseExpr = expr.getChild(0);
+                var baseType = getExprType(baseExpr, table);
+                var propertyName = expr.get("name");
+                
+                // For now, we'll assume the property is of type int
+                // In a real implementation, you would look up the property type in the class definition
+                yield newIntType();
+            }
             case "Length" -> newIntType();
             case "Not" -> {
                 var operandType = getExprType(expr.getChild(0),table);
