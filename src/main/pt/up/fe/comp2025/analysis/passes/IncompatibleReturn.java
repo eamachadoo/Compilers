@@ -54,7 +54,7 @@ public class IncompatibleReturn extends AnalysisVisitor {
         if (expr.getKind().equals("MethodCall")) {
             return getMethodCallReturnType(expr, table);
         } else {
-            return new TypeUtils(table).getExprType(expr);
+            return new TypeUtils(table).getExprType(expr,table);
         }
     }
 

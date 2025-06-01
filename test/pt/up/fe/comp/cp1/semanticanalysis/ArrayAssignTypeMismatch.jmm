@@ -1,0 +1,7 @@
+class ArrayAssignTypeMismatch {
+    public void m() {
+        int[] arr;
+        arr = new int[5];
+        arr[0] = true;
+    }
+}

@@ -30,8 +30,9 @@ public class IntPlusObject extends AnalysisVisitor {
             return null;
         }
 
-        var leftType = new TypeUtils(table).getExprType(leftExpr);
-        var rightType = new TypeUtils(table).getExprType(rightExpr);
+        TypeUtils utils = new TypeUtils(table);
+        var leftType = utils.getExprType(leftExpr, table);
+        var rightType = utils.getExprType(rightExpr, table);
 
         if (leftType == null || rightType == null) {
             return null;

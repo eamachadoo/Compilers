@@ -179,7 +179,144 @@ public class SemanticAnalysisTest {
     public void wrongNumberOfArguments() {
         var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/WrongNumberOfArguments.jmm"));
         TestUtils.mustFail(result);
+        System.out.println(result.getReports());
     }
 
+    @Test
+    public void negationNotBoolean() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/NegationNotBoolean.jmm")
+        );
+        TestUtils.mustFail(result);
+        System.out.println(result.getReports());
+    }
 
+    @Test
+    public void invalidBinaryBoolOp() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/InvalidBinaryBoolOp.jmm")
+        );
+        TestUtils.mustFail(result);
+        System.out.println(result.getReports());
+    }
+
+    @Test
+    public void duplicateVariables() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/DuplicateVariables.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void missingReturn() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/MissingReturn.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void wrongTypeReturn() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/WrongTypeReturn.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void returnNotLast() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ReturnNotLast.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void undeclaredMethodCall() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/UndeclaredMethodCall.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void thisInStatic() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ThisInStatic.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void voidVariable() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/VoidVariable.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void arrayAssignmentWrong() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ArrayAssignmentWrong.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void varargsMisuse() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/VarargsMisuse.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void arrayAssignTypeMismatch() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ArrayAssignTypeMismatch.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void arrayIndexWrongType() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ArrayIndexWrongType.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void arrayValidAccess() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ArrayValidAccess.jmm")
+        );
+        TestUtils.noErrors(result.getReports());
+    }
+
+    @Test
+    public void arrayNestedAssignWrongType() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ArrayNestedAssignWrongType.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void arrayAssignCorrectType() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ArrayAssignCorrectType.jmm")
+        );
+        TestUtils.noErrors(result.getReports());
+    }
+
+    @Test
+    public void arrayMultidimSymbolTableHandling() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ArrayMultidimSymbolTableHandling.jmm")
+        );
+        TestUtils.noErrors(result.getReports());
+    }
 }

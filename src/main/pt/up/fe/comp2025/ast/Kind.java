@@ -23,6 +23,7 @@ public enum Kind {
     PARAM,
     STMT,
     ASSIGN_STMT,
+    ARRAY_ASSIGN_STMT,
     RETURN_STMT,
     EXPR,
     BINARY_EXPR,
@@ -34,7 +35,8 @@ public enum Kind {
     IF_STMT,
     WHILE_STMT,
     METHOD_CALL,
-    BOOLEAN_LITERAL;
+    BOOLEAN_LITERAL,
+    PROPERTY_ACCESS;
 
 
     private final String name;

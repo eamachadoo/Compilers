@@ -1,0 +1,6 @@
+class DuplicateVariables {
+    public void m() {
+        int a;
+        int a;
+    }
+}

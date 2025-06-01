@@ -1,0 +1,5 @@
+class UndeclaredMethodCall {
+    public void m() {
+        foo(); // método não declarado
+    }
+}

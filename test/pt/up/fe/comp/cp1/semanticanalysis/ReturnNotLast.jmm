@@ -1,0 +1,6 @@
+class ReturnNotLast {
+    public int m() {
+        return 5;
+        int x; // código inacessível após return
+    }
+}

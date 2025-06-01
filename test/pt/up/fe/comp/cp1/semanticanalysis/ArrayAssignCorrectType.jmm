@@ -1,0 +1,7 @@
+class ArrayAssignCorrectType {
+    public void m() {
+        boolean[] flags;
+        flags = new boolean[10];
+        flags[2] = false;
+    }
+}

@@ -1,0 +1,5 @@
+class ArraySymbolTable {
+    int[] f;
+    boolean[][] g;
+    public void m(int... args) { }
+}

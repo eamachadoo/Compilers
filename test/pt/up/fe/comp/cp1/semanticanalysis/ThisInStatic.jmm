@@ -1,0 +1,6 @@
+class ThisInStatic {
+    public static void m() {
+        this.x = 0;
+    }
+    int x;
+}

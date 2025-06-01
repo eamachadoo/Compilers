@@ -1,0 +1,6 @@
+class InvalidBinaryBoolOp {
+    public void m() {
+        boolean b;
+        b = 5 && true;
+    }
+}

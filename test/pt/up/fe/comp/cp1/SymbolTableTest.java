@@ -3,9 +3,10 @@ package pt.up.fe.comp.cp1;
 import org.junit.Test;
 import pt.up.fe.comp.TestUtils;
 import pt.up.fe.comp.jmm.analysis.JmmSemanticsResult;
+import pt.up.fe.comp.jmm.parser.JmmParserResult;
 import pt.up.fe.specs.util.SpecsIo;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.*;
 
 /**
  * Test variable lookup.
@@ -130,4 +131,60 @@ public class SymbolTableTest {
         assertEquals("Parameter 2", "boolean", parameters.get(1).getType().getName());
         assertEquals("Parameter 3", "Parameters", parameters.get(2).getType().getName());
     }
+
+    @Test
+    public void symbolTableHandlesArrays() {
+        var semantics = getSemanticsResult("symboltable/ArraySymbolTable.jmm");
+        TestUtils.noErrors(semantics.getReports());
+
+        var table = semantics.getSymbolTable();
+
+        // Verifica que o campo 'f' é int[]
+        var f = table.getFields().stream()
+                .filter(s -> s.getName().equals("f"))
+                .findAny().orElseThrow();
+        assertTrue("Esperava f ser array", f.getType().isArray());
+        assertEquals("int", f.getType().getName());
+        assertEquals("Esperava dimensão 1 para f", 1, (int) f.getType().getObject("dim"));
+
+        // Verifica que o campo 'g' é boolean[][]
+        var g = table.getFields().stream()
+                .filter(s -> s.getName().equals("g"))
+                .findAny().orElseThrow();
+        assertTrue("Esperava g ser array", g.getType().isArray());
+        assertEquals("boolean", g.getType().getName());
+        assertEquals("Esperava dimensão 2 para g", 2, (int) g.getType().getObject("dim"));
+    }
+
+    @Test
+    public void boolean2DArrayField() {
+        var semantics = test("symboltable/Boolean2DArray.jmm", false);
+        var f = semantics.getSymbolTable().getFields().stream()
+                .filter(sym -> sym.getName().equals("f")).findFirst().orElseThrow();
+
+        assertEquals("boolean", f.getType().getName());
+        assertTrue(f.getType().isArray());
+        assertEquals(2, (int) f.getType().getObject("dim"));
+    }
+
+    @Test
+    public void parseArraySymbolTable() {
+        var code = SpecsIo.getResource("pt/up/fe/comp/cp1/symboltable/ArraySymbolTable.jmm");
+        JmmParserResult result = TestUtils.parse(code);
+
+        // Mostra relatórios de erro (se existirem)
+        if (!result.getReports().isEmpty()) {
+            System.out.println("=== Erros encontrados ===");
+            result.getReports().forEach(System.out::println);
+        }
+
+        // Mostra a árvore, se existir
+        if (result.getRootNode() != null) {
+            System.out.println("=== Árvore de parsing ===");
+            System.out.println(result.getRootNode().toTree());
+        } else {
+            System.out.println("Erro: o RootNode é null — o parsing falhou.");
+        }
+    }
+
 }

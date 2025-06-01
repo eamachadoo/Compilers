@@ -25,7 +25,7 @@ public class ConditionType extends AnalysisVisitor {
     private Void visitCondition(JmmNode conditionNode, SymbolTable table) {
         var condition = conditionNode.getChild(0);
 
-        var conditionType = new TypeUtils(table).getExprType(condition);
+        var conditionType = new TypeUtils(table).getExprType(condition,table);
 
         if (conditionType == null || !conditionType.getName().equals("boolean")) {
             var message = "The condition of a " + conditionNode.getKind().toLowerCase() + " statement must be of type boolean, but found " +

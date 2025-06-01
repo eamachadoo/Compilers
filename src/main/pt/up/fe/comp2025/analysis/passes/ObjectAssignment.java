@@ -31,28 +31,42 @@ public class ObjectAssignment extends AnalysisVisitor {
             return null;
         }
 
-        var lhsType = TypeUtils.getVarRefExprType(assignStmt, table);
-        if (lhsType == null) {
-            return null;
-        }
+        try {
+            TypeUtils typeUtils = new TypeUtils(table);
 
-        var rhsType = new TypeUtils(table).getExprType(rhsExpr);
-        if (rhsType == null) {
-            return null;
-        }
+            var lhsType = typeUtils.getVarRefExprType(assignStmt,table);
+            if (lhsType == null) {
+                return null;
+            }
 
-        if (lhsType.isArray() || rhsType.isArray()) {
-            return null;
-        }
+            var rhsType = new TypeUtils(table).getExprType(rhsExpr,table);
+            if (rhsType == null) {
+                return null;
+            }
 
-        if (!TypeCompatibilityUtils.areTypesCompatible(lhsType, rhsType, table)) {
-            var message = String.format("Cannot assign '%s' (type: %s) to '%s' (type: %s).",
-                    rhsExpr.get("name"), rhsType.getName(), lhsVarName, lhsType.getName());
+            if (lhsType.isArray() || rhsType.isArray()) {
+                return null;
+            }
+
+            if (!TypeCompatibilityUtils.areTypesCompatible(lhsType, rhsType, table)) {
+                var message = String.format("Cannot assign '%s' (type: %s) to '%s' (type: %s).",
+                        rhsExpr.get("name"), rhsType.getName(), lhsVarName, lhsType.getName());
+                addReport(Report.newError(
+                        Stage.SEMANTIC,
+                        assignStmt.getLine(),
+                        assignStmt.getColumn(),
+                        message,
+                        null)
+                );
+            }
+
+        } catch (RuntimeException e) {
+            // Transforma o erro em Report para que o mustFail() o consiga encontrar
             addReport(Report.newError(
                     Stage.SEMANTIC,
                     assignStmt.getLine(),
                     assignStmt.getColumn(),
-                    message,
+                    e.getMessage(),
                     null)
             );
         }
