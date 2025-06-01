@@ -6,6 +6,7 @@ import pt.up.fe.comp.jmm.report.Report;
 import pt.up.fe.comp.jmm.report.Stage;
 import pt.up.fe.comp2025.analysis.AnalysisVisitor;
 import pt.up.fe.comp2025.ast.Kind;
+import pt.up.fe.comp2025.ast.TypeUtils;
 
 import java.util.List;
 
@@ -17,31 +18,53 @@ public class CallToUndeclaredMethod extends AnalysisVisitor {
     @Override
     public void buildVisitor() {
         addVisit(Kind.METHOD_CALL, this::visitMethodCall);
+        addVisit("SimpleMethodCall", this::visitSimpleMethodCall);
     }
 
     /**
      * Visits a method call node and checks if the method is declared.
      */
-    private Void visitMethodCall(JmmNode methodCall, SymbolTable table) {
-        var methodName = methodCall.get("name");
+    private Void visitSimpleMethodCall(JmmNode methodCall, SymbolTable table) {
+        String methodName = methodCall.get("name");
 
-        var receiver = methodCall.getChild(0);
-        if (receiver.getKind().equals("This")) {
-            return null;
-        }
-
-        var objectName = methodCall.getChild(0).get("name");
-
-        if (!isMethodDeclared(methodName, table)) {
-            var message = String.format("Method '%s' is not declared in class '%s', its superclass, or imported classes.",
-                    methodName, objectName);
+        if (!table.getMethods().contains(methodName) && table.getSuper() == null && table.getImports().isEmpty()) {
             addReport(Report.newError(
                     Stage.SEMANTIC,
                     methodCall.getLine(),
                     methodCall.getColumn(),
-                    message,
+                    "Call to undeclared method '" + methodName + "'",
                     null)
             );
+        }
+
+        return null;
+    }
+
+    private Void visitMethodCall(JmmNode methodCall, SymbolTable table) {
+        String methodName = methodCall.get("name");
+        JmmNode receiver = methodCall.getChild(0);
+
+        TypeUtils typeUtils = new TypeUtils(table);
+        String receiverType = typeUtils.getExprType(receiver, table).getName();
+
+        boolean methodDeclaredLocally = table.getMethods().contains(methodName);
+        boolean receiverIsThis = receiver.getKind().equals("This");
+        boolean receiverIsCurrentClass = receiverType.equals(table.getClassName());
+        boolean receiverIsSuperClass = receiverType.equals(table.getSuper());
+        boolean receiverIsImported = table.getImports().stream().anyMatch(imp ->
+                imp.endsWith(receiverType) || imp.equals(receiverType));
+        boolean currentClassExtendsImported = table.getSuper() != null &&
+                table.getImports().stream().anyMatch(imp ->
+                        imp.endsWith(table.getSuper()) || imp.equals(table.getSuper()));
+
+        boolean assumeMethodExists =
+                methodDeclaredLocally ||
+                        receiverIsSuperClass ||
+                        receiverIsImported ||
+                        (receiverType.equals(table.getClassName()) && currentClassExtendsImported);
+
+        if (!assumeMethodExists) {
+            report(methodCall, methodName);
         }
 
         return null;
@@ -51,20 +74,30 @@ public class CallToUndeclaredMethod extends AnalysisVisitor {
      * Checks if a method is declared in the class, its superclass, or an imported class.
      */
     private boolean isMethodDeclared(String methodName, SymbolTable table) {
+        // Está na própria classe
         if (table.getMethods().contains(methodName)) {
             return true;
         }
 
-        String superClass = table.getSuper();
-        if (superClass != null) {
+        // Assumimos que existe na superclasse
+        if (table.getSuper() != null) {
             return true;
         }
 
+        // Assumimos que existe numa classe importada
         List<String> imports = table.getImports();
-        if (imports != null && !imports.isEmpty()) {
-            return true;
-        }
-
-        return false;
+        return imports != null && !imports.isEmpty();
     }
+
+    private void report(JmmNode methodCall, String methodName) {
+        addReport(Report.newError(
+                Stage.SEMANTIC,
+                methodCall.getLine(),
+                methodCall.getColumn(),
+                "Call to undeclared method '" + methodName + "'",
+                null
+        ));
+    }
+
+
 }

@@ -1,0 +1,7 @@
+class ArrayValidAccess {
+    public void m() {
+        int[] arr;
+        arr = new int[3];
+        arr[1] = 5;
+    }
+}

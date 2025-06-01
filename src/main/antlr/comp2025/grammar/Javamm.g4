@@ -56,11 +56,14 @@ TRUE : 'true' ;
 FALSE : 'false' ;
 NULL : 'null' ;
 THIS : 'this' ;
-LENGTH : 'length' ;
 
 // Literals and Identifiers
 INTEGER : '0' | [1-9] [0-9]* ;
-ID : [$a-zA-Z_][$a-zA-Z_0-9]*;
+fragment LETTER : [a-zA-ZáàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ] ;
+fragment DIGIT : [0-9] ;
+
+ID : (LETTER | '_' | '$') (LETTER | DIGIT | '_' | '$')* ;
+
 
 // Comments and Whitespace
 COMMENT : '//' ~[\r\n]* -> skip ;
@@ -81,17 +84,24 @@ classDecl
     ;
 
 varDecl
-    : type name=ID SEMICOLON
+    : type SPIRAL? name=ID (EQUAL expr)? SEMICOLON
+    ;
+
+varargsType
+    : baseType SPIRAL                             #VarargsTypeAlt
+    ;
+
+baseType
+    : name=INT                                     #IntType
+    | name=BOOLEAN                                 #BooleanType
+    | name=STRING                                  #StringType
+    | name=VOID                                    #VoidType
+    | name=ID                                      #CustomType
     ;
 
 type
-    : name=INT                                  #IntType
-    | type SPIRAL                               #VarargsType
-    | type LBRACK RBRACK                        #ArrayType
-    | name=BOOLEAN                              #BooleanType
-    | name=STRING                               #StringType
-    | name=VOID                                 #VoidType
-    | name=ID                                   #CustomType
+    : baseType                                   #SimpleType
+    | type LBRACK RBRACK                         #ArrayType
     ;
 
 methodDecl locals[boolean isPublic=false, boolean isStatic=false]
@@ -99,7 +109,8 @@ methodDecl locals[boolean isPublic=false, boolean isStatic=false]
     ;
 
 param
-    : type name=ID
+    : varargsType name=ID                        #ParamVarargs
+    | type name=ID                               #RegularParam
     ;
 
 stmt
@@ -110,6 +121,7 @@ stmt
     | expr SEMICOLON                                    #ExprStmt
     | name=ID EQUAL expr SEMICOLON                      #AssignStmt
     | name=ID LBRACK expr RBRACK EQUAL expr SEMICOLON   #ArrayAssignStmt
+    | expr DOT name=ID EQUAL expr SEMICOLON             #PropertyAssignStmt
     ;
 
 expr
@@ -118,9 +130,9 @@ expr
     | NEW name=ID LPAREN RPAREN                                 #NewObject
     | LBRACK (expr (COMMA expr)*)? RBRACK                       #Array
     | expr LBRACK expr RBRACK                                   #ArrayAccess
+    | name=ID LPAREN (expr (COMMA expr)*)? RPAREN               #SimpleMethodCall
     | expr DOT name=ID LPAREN (expr (COMMA expr)*)? RPAREN      #MethodCall
     | expr DOT name=ID                                          #PropertyAccess
-    | expr DOT LENGTH                                           #Length
     | THIS                                                      #This
     | NOT expr                                                  #Not
     | expr op=(MUL | DIV) expr                                  #BinaryExpr

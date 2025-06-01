@@ -287,10 +287,123 @@ public class GrammarTest {
     public void testVarDeclWithCustomType() {
         TestUtils.parseVerbose("MyClass $customVar;", VAR_DECL); // ID com $ e tipo customizado
     }
-    /*
+    //Testes length
     @Test
-    public void testMethodWithVarargsAndSpaces() {
-        TestUtils.parseVerbose("void method(int ... args) {}", INSTANCE_METHOD); // Varargs com espaços em método
+    public void testLengthAsLocalVariable() {
+        TestUtils.parseVerbose("int length;", VAR_DECL);
     }
-    */
+
+    @Test
+    public void testLengthAsField() {
+        TestUtils.parseVerbose("class Foo { int length; }");
+    }
+
+    @Test
+    public void testLengthAsParameter() {
+        TestUtils.parseVerbose("int method(int length) { return length; }", INSTANCE_METHOD);
+    }
+
+    @Test
+    public void testLengthAsMethodName() {
+        TestUtils.parseVerbose("int length() { return 0; }", INSTANCE_METHOD);
+    }
+
+    @Test
+    public void testLengthAsFieldAccess() {
+        TestUtils.parseVerbose("class A { int length; void m() { this.length = 5; } }");
+    }
+
+    @Test
+    public void testLengthAsPropertyAccess() {
+        TestUtils.parseVerbose("class A { A a; void m() { int x = a.length; } }");
+    }
+
+    @Test
+    public void testLengthAsArrayVariable() {
+        TestUtils.parseVerbose("int[] length;", VAR_DECL);
+    }
+
+    @Test
+    public void testLengthAsCustomType() {
+        TestUtils.parseVerbose("Length length;", VAR_DECL); // classe Length é um ID válido
+    }
+
+    @Test
+    public void testLengthAsClassName() {
+        TestUtils.parseVerbose("class length { }");
+    }
+
+    @Test
+    public void testLengthAsArgumentInCall() {
+        TestUtils.parseVerbose("class A { int m(int a) { return f(length); } }");
+    }
+
+    @Test
+    public void testLengthAsOneOfMultipleArgsInCall() {
+        TestUtils.parseVerbose("int f(int a, int b) { return g(a, length); }", INSTANCE_METHOD);
+    }
+
+    //testes Identifiers
+    @Test
+    public void testIdentifierStartingWithUnderscore() {
+        TestUtils.parseVerbose("int _var;", VAR_DECL);
+    }
+
+    @Test
+    public void testIdentifierStartingWithDollar() {
+        TestUtils.parseVerbose("int $var;", VAR_DECL);
+    }
+
+    @Test
+    public void testIdentifierStartingWithAsciiLetter() {
+        TestUtils.parseVerbose("int a123;", VAR_DECL);
+    }
+
+    @Test
+    public void testIdentifierStartingWithUnicodeLetter() {
+        TestUtils.parseVerbose("int ção123;", VAR_DECL); // ç é uma letra válida em Unicode
+    }
+
+    @Test
+    public void testIdentifierStartingWithAccentedLetter() {
+        TestUtils.parseVerbose("int éxito;", VAR_DECL); // é também é uma letra Unicode
+    }
+
+    //testes adicionais VarArgs
+
+    @Test
+    public void testVarargsWithoutSpaces() {
+        TestUtils.parseVerbose("void m(int... nums) {}", INSTANCE_METHOD);
+    }
+
+    @Test
+    public void testMultipleParamsWithVarargs() {
+        TestUtils.parseVerbose("void m(String prefix, int ... nums) {}", INSTANCE_METHOD);
+    }
+
+    @Test
+    public void testVarargsAfterNormalParams() {
+        TestUtils.parseVerbose("void m(String prefix, int... nums) {}", INSTANCE_METHOD);
+    }
+
+    @Test
+    public void testVarargsWithCustomType() {
+        TestUtils.parseVerbose("void log(Logger... loggers) {}", INSTANCE_METHOD);
+    }
+
+    @Test
+    public void testVarargsWithModifiers() {
+        TestUtils.parseVerbose("public static void m(int... values) {}", INSTANCE_METHOD);
+    }
+
+    @Test
+    public void testVarargsWithArrayInsideMethod() {
+        TestUtils.parseVerbose("void m(int... nums) { int[] a = nums; }", INSTANCE_METHOD);
+    }
+
+    @Test
+    public void testCallingMethodWithVarargs() {
+        TestUtils.parseVerbose("class A { void m(int... nums) {} void x() { m(1, 2, 3); } }");
+    }
+
 }

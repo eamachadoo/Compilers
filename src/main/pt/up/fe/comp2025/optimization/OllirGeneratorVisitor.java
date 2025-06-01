@@ -78,7 +78,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
             code.append(indexResult.getComputation());
             code.append(rhsResult.getComputation());
 
-            Type elementType = types.getExprType(rhsExpr);
+            Type elementType = types.getExprType(rhsExpr,table);
             String ollirElementType = ollirTypes.toOllirType(elementType);
 
             code.append(arrayResult.getCode()).append("[").append(indexResult.getCode()).append("]")

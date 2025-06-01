@@ -16,6 +16,7 @@ public class ArrayAssignmentCheck extends AnalysisVisitor {
     @Override
     public void buildVisitor() {
         addVisit(Kind.ASSIGN_STMT, this::visitAssignStmt);
+        addVisit(Kind.ARRAY_ASSIGN_STMT, this::visitArrayAssignStmt);
     }
 
     /**
@@ -43,6 +44,38 @@ public class ArrayAssignmentCheck extends AnalysisVisitor {
                 );
             }
         }
+
+        return null;
+    }
+
+    private Void visitArrayAssignStmt(JmmNode node, SymbolTable table) {
+        var lhsArray = node.get("name"); // nome do array
+        var indexExpr = node.getChild(0);
+        var valueExpr = node.getChild(1);
+
+        var typeUtils = new TypeUtils(table);
+
+        var arrayType = TypeUtils.getVarRefExprType(node, table); // ainda é static
+        var indexType = typeUtils.getExprType(indexExpr, table);
+        var valueType = typeUtils.getExprType(valueExpr, table);
+
+        if (!indexType.getName().equals("int") || indexType.isArray()) {
+            addReport(Report.newError(
+                    Stage.SEMANTIC,
+                    indexExpr.getLine(), indexExpr.getColumn(),
+                    "Array index must be of type int, found: " + indexType,
+                    null));
+        }
+
+        if (!valueType.getName().equals(arrayType.getName()) || valueType.isArray()) {
+            addReport(Report.newError(
+                    Stage.SEMANTIC,
+                    valueExpr.getLine(), valueExpr.getColumn(),
+                    "Cannot assign value of type '" + valueType + "' to array of '" + arrayType + "'",
+                    null));
+        }
+
+        getReports().addAll(typeUtils.getReports());
 
         return null;
     }

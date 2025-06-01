@@ -3,6 +3,9 @@ package pt.up.fe.comp2025.backend;
 import org.specs.comp.ollir.*;
 import org.specs.comp.ollir.inst.*;
 import org.specs.comp.ollir.tree.TreeNode;
+import org.specs.comp.ollir.type.ArrayType;
+import org.specs.comp.ollir.type.ClassType;
+import org.specs.comp.ollir.type.Type;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
 import pt.up.fe.comp.jmm.report.Report;
 import pt.up.fe.specs.util.classmap.FunctionClassMap;
@@ -68,6 +71,7 @@ public class JasminGenerator {
         generators.put(UnaryOpInstruction.class, this::generateUnaryOp);
         generators.put(PutFieldInstruction.class, this::generatePutField);
         generators.put(GetFieldInstruction.class, this::generateGetField);
+        //generators.put(CallInstruction.class, this::generateCall);
         generators.put(NewInstruction.class, this::generateNew);
         generators.put(InvokeSpecialInstruction.class, this::generateInvokeSpecial);
         generators.put(InvokeStaticInstruction.class, this::generateInvokeStatic);
@@ -79,7 +83,6 @@ public class JasminGenerator {
     private String apply(TreeNode node) {
         return generators.apply(node);
     }
-
 
     public List<Report> getReports() {
         return reports;
@@ -200,6 +203,27 @@ public class JasminGenerator {
         return code.toString();
     }
 
+    private String loader(String type, int reg) {
+        this.stackSize++;
+        if (this.stackSize > this.maxStackSize) {
+            this.maxStackSize = this.stackSize;
+        }
+        if (reg < 4) {
+            return type + "load_" + reg;
+        } else {
+            return type + "load " +reg;
+        }
+    }
+
+    private String storer(String type, int reg) {
+        this.stackSize--;
+        if (reg < 4) {
+            return type + "store_" + reg;
+        } else {
+            return type + "store " + reg;
+        }
+    }
+
     private String generateAssign(AssignInstruction assign) {
         var code = new StringBuilder();
         var lhs = assign.getDest();
@@ -301,7 +325,6 @@ public class JasminGenerator {
                     this.binaryOpS = getComparisonOp(opType);
             default -> throw new NotImplementedException(opType);
         }
-
         return code.toString();
     }
 

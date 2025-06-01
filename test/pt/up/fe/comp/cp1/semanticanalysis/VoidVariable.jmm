@@ -1,0 +1,5 @@
+class VoidVariable {
+    public void m() {
+        void x; // não se pode ter variável de tipo void
+    }
+}

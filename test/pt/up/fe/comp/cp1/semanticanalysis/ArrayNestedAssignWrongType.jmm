@@ -1,0 +1,7 @@
+class ArrayNestedAssignWrongType {
+    public void m() {
+        boolean[][] matrix;
+        matrix = new boolean[2][2];
+        matrix[1][1] = 42;
+    }
+}

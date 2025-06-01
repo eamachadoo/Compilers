@@ -27,7 +27,7 @@ public class Varargs extends AnalysisVisitor {
             var param = params.get(i);
             var typeNode = param.getChild(0);
 
-            if (typeNode.getKind().equals("VarargsType")) {
+            if (typeNode.getKind().equals("VarargsType") || typeNode.getKind().equals("VarargsTypeAlt")) {
                 if (i != params.size() - 1) {
                     var message = "Varargs parameter must be the last parameter in the method declaration.";
                     addReport(Report.newError(

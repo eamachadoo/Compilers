@@ -1,0 +1,7 @@
+class ArrayIndexWrongType {
+    public void m() {
+        int[] arr;
+        arr = new int[5];
+        arr[false] = 3;
+    }
+}

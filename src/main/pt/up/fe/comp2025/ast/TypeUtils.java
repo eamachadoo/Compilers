@@ -4,8 +4,11 @@ import pt.up.fe.comp.jmm.analysis.table.Symbol;
 import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
 import pt.up.fe.comp.jmm.analysis.table.Type;
 import pt.up.fe.comp.jmm.ast.JmmNode;
+import pt.up.fe.comp.jmm.report.Report;
+import pt.up.fe.comp.jmm.report.Stage;
 import pt.up.fe.comp2025.symboltable.JmmSymbolTable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -18,6 +21,16 @@ public class TypeUtils {
     private static final String VOID_TYPE = "void";
 
     private final JmmSymbolTable table;
+
+    private final List<Report> reports = new ArrayList<>();
+
+    public void addReport(Report report) {
+        reports.add(report);
+    }
+
+    public List<Report> getReports() {
+        return reports;
+    }
 
     public TypeUtils(SymbolTable table) {
         this.table = (JmmSymbolTable) table;
@@ -43,87 +56,156 @@ public class TypeUtils {
      * Converts a JmmNode representing a type into a Type object.
      */
     public static Type convertType(JmmNode typeNode) {
-        if (typeNode == null) {
-            throw new RuntimeException("Type node is null.");
+        if (typeNode == null) throw new RuntimeException("Type node is null.");
+
+        int dimensions = 0;
+        while (typeNode.getKind().equals("ArrayType")) {
+            dimensions++;
+            typeNode = typeNode.getChild(0);
         }
 
-        switch (typeNode.getKind()) {
-            case "IntegerLiteral":
-                return newIntType();
-            case "BooleanLiteral":
-                return newBooleanType();
-            case "StringLiteral":
-                return newStringType();
-            case "ArrayLiteral":
-                if (typeNode.getNumChildren() > 0) {
-                    var firstElement = typeNode.getChild(0);
-                    var elementType = convertType(firstElement);
-                    return new Type(elementType.getName(), true);
-                }
-                return new Type("int", true);
-            case "VarargsType", "ArrayType":
-                var baseTypeNode = typeNode.getChild(0);
-                var baseType = convertType(baseTypeNode);
-                return new Type(baseType.getName(), true);
-            case "BinaryExpr":
-                String operator = typeNode.get("op");
-                return switch (operator) {
-                    case "+", "-", "*", "/" -> newIntType();
-                    case "==", "!=", "<", "<=", ">", ">=", "&&", "||" -> newBooleanType();
-                    default -> throw new IllegalStateException("Unexpected operator: " + operator);
-                };
-            default:
-                String typeName = typeNode.get("name");
-                return new Type(typeName, false);
+        if (typeNode.getKind().equals("SimpleType")) {
+            typeNode = typeNode.getChild(0);
         }
+
+        String typeName = switch (typeNode.getKind()) {
+            case "IntegerLiteral" -> "int";
+            case "BooleanLiteral" -> "boolean";
+            case "StringLiteral" -> "String";
+            case "VarargsType", "VarargsTypeAlt" -> {
+                var innerType = convertType(typeNode.getChild(0));
+                dimensions++; // varargs = array
+                yield innerType.getName();
+            }
+            case "BinaryExpr" -> {
+                String op = typeNode.get("op");
+                yield switch (op) {
+                    case "+", "-", "*", "/" -> "int";
+                    case "==", "!=", "<", "<=", ">", ">=", "&&", "||" -> "boolean";
+                    default -> throw new IllegalStateException("Unexpected operator: " + op);
+                };
+            }
+            default -> typeNode.hasAttribute("name") ? typeNode.get("name") : "unknown";
+        };
+
+        Type result = new Type(typeName, dimensions > 0);
+        if (dimensions > 0) {
+            result.putObject("dim", dimensions); // Guarda o número de dimensões extra
+        }
+        return result;
     }
 
     /**
      * Gets the type of arbitrary expression.
      */
-    public Type getExprType(JmmNode expr) {
-        String kind = expr.getKind();
-        return switch (kind) {
+    public Type getExprType(JmmNode expr, SymbolTable table) {
+        return switch (expr.getKind()) {
             case "IntegerLiteral" -> newIntType();
             case "BooleanLiteral" -> newBooleanType();
             case "StringLiteral" -> newStringType();
-            case "BinaryExpr" -> getBinaryExprType(expr);
-            case "Array" -> getArrayType(expr);
+            case "BinaryExpr" -> getBinaryExprType(expr, table);
+            case "Array" -> getArrayType(expr, table);
             case "NewObject" -> new Type(expr.get("name"), false);
-            case "NewArray" -> getNewArrayType(expr);
+            case "NewArray" -> getNewArrayType(expr, table);
             case "This" -> new Type(table.getClassName(), false);
             case "VarRefExpr" -> getVarRefExprType(expr, table);
-            case "MethodCall" -> getMethodCallReturnType(expr);
+            case "MethodCall" -> getMethodCallReturnType(expr, table);
             case "ArrayAccess" -> {
                 var baseExpr = expr.getChild(0);
-                var baseType = getExprType(baseExpr);
+                var baseType = getExprType(baseExpr, table);
                 if (!baseType.isArray()) {
                     throw new RuntimeException("Array access on non-array type: " + baseType.getName());
                 }
                 yield new Type(baseType.getName(), false);
             }
-            case "Length" -> newIntType();  // rever por causa de length como send um nome de var
-            default -> throw new RuntimeException("Unsupported expression kind: " + kind);
+            case "PropertyAccess" -> {
+                var baseExpr = expr.getChild(0);
+                var baseType = getExprType(baseExpr, table);
+                var propertyName = expr.get("name");
+                
+                // For now, we'll assume the property is of type int
+                // In a real implementation, you would look up the property type in the class definition
+                yield newIntType();
+            }
+            case "Length" -> newIntType();
+            case "Not" -> {
+                var operandType = getExprType(expr.getChild(0),table);
+                if (!operandType.getName().equals("boolean") || operandType.isArray()) {
+                    throw new RuntimeException("Operator '!' applied to non-boolean type '" + operandType.getName() + "'.");
+                }
+                yield newBooleanType();
+            }
+            default -> throw new RuntimeException("Unsupported expression kind: " + expr.getKind());
         };
     }
 
-
-    /**
-     * Gets the type of binary expression.
-     */
-    private Type getBinaryExprType(JmmNode expr) {
+    private Type getBinaryExprType(JmmNode expr, SymbolTable table) {
         String operator = expr.get("op");
+        var leftType = getExprType(expr.getChild(0),table);
+        var rightType = getExprType(expr.getChild(1),table);
 
-        return switch (operator) {
-            case "+", "-", "*", "/" -> newIntType();
-            case "==", "!=", "<", "<=", ">", ">=", "&&", "||" -> newBooleanType();
-            default -> throw new IllegalStateException("Unexpected value: " + operator);
-        };
+        switch (operator) {
+            case "&&", "||" -> {
+                if (!leftType.getName().equals("boolean") || leftType.isArray() ||
+                        !rightType.getName().equals("boolean") || rightType.isArray()) {
+                    addReport(Report.newError(
+                            Stage.SEMANTIC,
+                            expr.getLine(),
+                            expr.getColumn(),
+                            "Operator '" + operator + "' applied to non-boolean operands: '" +
+                                    leftType + "' and '" + rightType + "'",
+                            null
+                    ));
+                    return new Type("error", false);
+                }
+                return newBooleanType();
+            }
+
+            case "+", "-", "*", "/" -> {
+                if (!leftType.getName().equals("int") || leftType.isArray() ||
+                        !rightType.getName().equals("int") || rightType.isArray()) {
+                    addReport(Report.newError(
+                            Stage.SEMANTIC,
+                            expr.getLine(),
+                            expr.getColumn(),
+                            "Operator '" + operator + "' applied to non-int operands: '" +
+                                    leftType + "' and '" + rightType + "'",
+                            null
+                    ));
+                    return new Type("error", false);
+                }
+                return newIntType();
+            }
+
+            case "==", "!=", "<", "<=", ">", ">=" -> {
+                // Tipicamente estes operadores são usados com ints ou refs
+                if (!leftType.getName().equals(rightType.getName()) || leftType.isArray() != rightType.isArray()) {
+                    addReport(Report.newError(
+                            Stage.SEMANTIC,
+                            expr.getLine(),
+                            expr.getColumn(),
+                            "Incompatible types for comparison: '" +
+                                    leftType + "' and '" + rightType + "'",
+                            null
+                    ));
+                    return new Type("error", false);
+                }
+                return newBooleanType();
+            }
+
+            default -> {
+                addReport(Report.newError(
+                        Stage.SEMANTIC,
+                        expr.getLine(),
+                        expr.getColumn(),
+                        "Unsupported binary operator '" + operator + "'.",
+                        null
+                ));
+                return new Type("error", false);
+            }
+        }
     }
 
-    /**
-     * Gets the type of variable reference expression.
-     */
     public static Type getVarRefExprType(JmmNode varRefExpr, SymbolTable table) {
         var currentMethod = varRefExpr.getAncestor(Kind.METHOD_DECL).orElseThrow().get("name");
         List<Symbol> fields = table.getFields();
@@ -131,70 +213,41 @@ public class TypeUtils {
         List<Symbol> params = table.getParameters(currentMethod);
         var varName = varRefExpr.get("name");
 
-        // Check locals (method variables)
         for (var variable : locals) {
-            if (variable.getName().equals(varName)) {
-                return variable.getType();
-            }
+            if (variable.getName().equals(varName)) return variable.getType();
         }
-
-        // Check fields (class fields)
         for (var field : fields) {
-            if (field.getName().equals(varName)) {
-                return field.getType();
-            }
+            if (field.getName().equals(varName)) return field.getType();
         }
-
-        // Check parameters
         for (var param : params) {
-            if (param.getName().equals(varName)) {
-                return param.getType();
-            }
+            if (param.getName().equals(varName)) return param.getType();
         }
 
-        // Check imports
         for (String importName : table.getImports()) {
-            // Check if the import name matches the variable name exactly
-            if (importName.equals(varName)) {
-                // Return a type for the imported class
-                return new Type(varName, false);
-            }
-
-            // Check if the variable is part of an imported package (e.g., io.println)
-            String[] parts = importName.split("\\.");
-            if (parts.length > 0 && parts[parts.length - 1].equals(varName)) {
-                return new Type(varName, false);
-            }
+            if (importName.equals(varName)) return new Type(varName, false);
+            var parts = importName.split("\\.");
+            if (parts.length > 0 && parts[parts.length - 1].equals(varName)) return new Type(varName, false);
         }
 
         throw new RuntimeException("Variable not found: " + varName);
     }
 
-    /**
-     * Gets the type of array expression.
-     */
-    private Type getArrayType(JmmNode arrayNode) {
+    private Type getArrayType(JmmNode arrayNode, SymbolTable table) {
         if (arrayNode.getNumChildren() > 0) {
             var firstElement = arrayNode.getChild(0);
-            var elementType = getExprType(firstElement);
+            var elementType = getExprType(firstElement, table);
             return new Type(elementType.getName(), true);
         }
         return new Type("int", true);
     }
 
-    /**
-     * Gets the type of NewArray expression.
-     */
-    private Type getNewArrayType(JmmNode newArrayNode) {
+    private Type getNewArrayType(JmmNode newArrayNode, SymbolTable table) {
         var elementTypeNode = newArrayNode.getChild(0);
         var elementType = convertType(elementTypeNode);
         return new Type(elementType.getName(), true);
     }
 
-    /**
-     * Gets the return type of method call expression.
-     */
-    public Type getMethodCallReturnType(JmmNode methodCallNode) {
+    public Type getMethodCallReturnType(JmmNode methodCallNode, SymbolTable table) {
         if (!methodCallNode.getKind().equals("MethodCall")) {
             throw new RuntimeException("Expected a MethodCall node: " + methodCallNode);
         }
@@ -206,13 +259,10 @@ public class TypeUtils {
         }
 
         String superClass = table.getSuper();
-        if (superClass != null) {
-            if (table.getMethods().contains(methodName)) {
-                return table.getReturnType(methodName);
-            }
+        if (superClass != null && table.getMethods().contains(methodName)) {
+            return table.getReturnType(methodName);
         }
 
         throw new RuntimeException("Method not found: " + methodName);
     }
-
 }
