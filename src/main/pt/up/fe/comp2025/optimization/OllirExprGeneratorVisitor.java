@@ -251,7 +251,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
 
         Type returnType;
         try {
-            returnType = types.getExprType(node,table);
+            returnType = types.getExprType(node, table);
         } catch (RuntimeException e) {
             if (e.getMessage().startsWith("Method not found")) {
                 String targetName = targetExpr.getKind().equals("VarRefExpr") ? targetExpr.get("name") : "";
@@ -275,39 +275,19 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
             code.append(resultVar).append(" :=").append(returnOllirType).append(" ");
         }
 
-        // Special handling for printResult method
-        if (methodName.equals("printResult")) {
-            // Add array length calculation before the method call
-            String arrayVar = "a";
-            Type arrayType = new Type("i32", true); // Array of integers
-            String ollirArrayType = ollirTypes.toOllirType(arrayType);
-            Type intType = TypeUtils.newIntType();
-            String ollirIntType = ollirTypes.toOllirType(intType);
-            String lengthVar = ollirTypes.nextTemp() + ollirIntType;
-            
-            code.append(lengthVar).append(" :=").append(ollirIntType)
-                .append(" arraylength(").append(arrayVar).append(ollirArrayType).append(")").append(ollirIntType)
-                .append(END_STMT);
-            
-            code.append("invokestatic(").append(targetExpr.get("name"))
-                .append(", \"").append(methodName).append("\", ")
-                .append(lengthVar).append(")").append(returnOllirType)
-                .append(END_STMT);
+        code.append("invokestatic(");
+        if (targetExpr.getKind().equals("VarRefExpr")) {
+            code.append(targetExpr.get("name"));
         } else {
-            code.append("invokestatic(");
-            if (targetExpr.getKind().equals("VarRefExpr")) {
-                code.append(targetExpr.get("name"));
-            } else {
-                code.append(targetResult.getCode());
-            }
-            code.append(", \"").append(methodName).append("\"");
-
-            for (OllirExprResult arg : argResults) {
-                code.append(", ").append(arg.getCode());
-            }
-
-            code.append(")").append(returnOllirType).append(END_STMT);
+            code.append(targetResult.getCode());
         }
+        code.append(", \"").append(methodName).append("\"");
+
+        for (OllirExprResult arg : argResults) {
+            code.append(", ").append(arg.getCode());
+        }
+
+        code.append(")").append(returnOllirType).append(END_STMT);
 
         return code.toString();
     }
