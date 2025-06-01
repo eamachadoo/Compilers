@@ -60,6 +60,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit("WhileStmt", this::visitWhileStmt);
         addVisit("ArrayAssignStmt", this::visitArrayAssignStmt);
         addVisit(STMT, this::visitStmt);
+        addVisit(VAR_DECL, this::visitVarDecl);
 
         setDefaultVisit(this::defaultVisit);
     }
@@ -67,8 +68,45 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     private String visitStmt(JmmNode node, Void unused) {
         StringBuilder code = new StringBuilder();
         for (JmmNode child : node.getChildren()) {
-            code.append(visit(child));   // keep everything children return
+            code.append(visit(child));
         }
+        return code.toString();
+    }
+
+    private String visitVarDecl(JmmNode node, Void unused) {
+        StringBuilder code = new StringBuilder();
+
+        String varName = node.get("name");
+        Type   varType = TypeUtils.convertType(node.getChild(0));
+        String ollirType = ollirTypes.toOllirType(varType);
+
+        if (node.getNumChildren() > 1) {
+            JmmNode initExpr = node.getChild(1);
+            OllirExprResult rhs = exprVisitor.visit(initExpr);
+
+            code.append(rhs.getComputation());
+
+            String methodName = node.getAncestor("MethodDecl")
+                    .map(m -> m.get("name"))
+                    .orElse(null);
+            boolean isField =
+                    methodName == null ||
+                            table.getFields().stream()
+                                    .anyMatch(f -> f.getName().equals(varName));
+
+            if (isField) {
+                code.append("putfield(this, ")
+                        .append(varName).append(ollirType)
+                        .append(", ").append(rhs.getCode()).append(")")
+                        .append(ollirType).append(END_STMT);
+            } else {
+                code.append(varName).append(ollirType)
+                        .append(" :=").append(ollirType)
+                        .append(' ').append(rhs.getCode())
+                        .append(END_STMT);
+            }
+        }
+
         return code.toString();
     }
 
