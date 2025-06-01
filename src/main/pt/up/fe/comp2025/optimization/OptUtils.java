@@ -3,47 +3,42 @@ package pt.up.fe.comp2025.optimization;
 import pt.up.fe.comp.jmm.analysis.table.Type;
 import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp2025.ast.TypeUtils;
-import pt.up.fe.comp2025.ast.NodeUtils;
+import pt.up.fe.comp2025.symboltable.JmmSymbolTable;
 import pt.up.fe.specs.util.collections.AccumulatorMap;
-import pt.up.fe.specs.util.exceptions.NotImplementedException;
+
+import java.util.List;
+import java.util.stream.Collectors;
 
 import static pt.up.fe.comp2025.ast.Kind.TYPE;
-import static pt.up.fe.comp2025.ast.Kind.INTEGER_LITERAL;
-import static pt.up.fe.comp2025.ast.Kind.*;
 
 /**
  * Utility methods related to the optimization middle-end.
  */
 public class OptUtils {
 
-
     private final AccumulatorMap<String> temporaries;
     private final AccumulatorMap<String> labels;
-
+    private final JmmSymbolTable table;
     private final TypeUtils types;
+    private final List<String> imports;
 
-    public OptUtils(TypeUtils types) {
+    public OptUtils(TypeUtils types, JmmSymbolTable table) {
         this.types = types;
+        this.table = table;
         this.temporaries = new AccumulatorMap<>();
         this.labels = new AccumulatorMap<>();
+        this.imports = table.getImports();
     }
 
-
     public String nextTemp() {
-
         return nextTemp("tmp");
     }
 
     public String nextTemp(String prefix) {
         var nextTempNum = temporaries.add(prefix) - 1;
-
         return prefix + nextTempNum;
     }
 
-    /**
-     * Generates a unique label ID for use in control flow instructions.
-     * @return A unique integer ID for a label
-     */
     public int nextLabelId() {
         return labels.add("label");
     }
@@ -60,7 +55,7 @@ public class OptUtils {
         String typeName = typeNode.get("name");
         boolean isArray = typeNode.getKind().equals("ArrayType");
         boolean isVarargs = typeNode.getKind().equals("VarargsType");
-        return toOllirType(typeName, isArray || isVarargs);
+        return toOllirType(new Type(typeName, isArray || isVarargs));
     }
 
     public String toOllirType(Type type) {
@@ -69,14 +64,32 @@ public class OptUtils {
 
     private String toOllirType(String typeName, boolean isArray) {
         String prefix = isArray ? ".array." : ".";
-        return prefix + switch (typeName) {
+
+        String mapped = switch (typeName) {
             case "int" -> "i32";
             case "boolean" -> "bool";
             case "String" -> "String";
             case "void" -> "V";
-            default -> typeName;
+            default -> resolveQualifiedImport(typeName); // Key change
         };
 
+        return prefix + mapped;
     }
 
+    private String resolveQualifiedImport(String typeName) {
+        List<String> matched = imports.stream()
+                .filter(imp -> imp.endsWith("." + typeName) || imp.equals(typeName))
+                .collect(Collectors.toList());
+
+        if (matched.size() == 1) {
+            return matched.get(0); // fully qualified
+        }
+
+        if (matched.size() > 1) {
+            System.out.println("WARNING: Import name collision for type '" + typeName + "', using: " + matched.get(0));
+            return matched.get(0); // return first arbitrarily
+        }
+
+        return typeName; // not imported, return as is
+    }
 }

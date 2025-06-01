@@ -7,9 +7,12 @@ import pt.up.fe.comp.jmm.ast.AJmmVisitor;
 import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp2025.ast.TypeUtils;
 import pt.up.fe.comp2025.ast.NodeUtils;
+import pt.up.fe.comp2025.symboltable.JmmSymbolTable;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import static pt.up.fe.comp2025.ast.Kind.*;
@@ -35,11 +38,11 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
     private final OllirExprGeneratorVisitor exprVisitor;
 
-    public OllirGeneratorVisitor(SymbolTable table) {
+    public OllirGeneratorVisitor(JmmSymbolTable table) {
         this.table = table;
         this.types = new TypeUtils(table);
-        this.ollirTypes = new OptUtils(types);
-        exprVisitor = new OllirExprGeneratorVisitor(table);
+        this.ollirTypes = new OptUtils(types, table);
+        this.exprVisitor = new OllirExprGeneratorVisitor(table);
     }
 
 
@@ -52,7 +55,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit(PARAM, this::visitParam);
         addVisit(RETURN_STMT, this::visitReturn);
         addVisit(ASSIGN_STMT, this::visitAssignStmt);
-        addVisit(IMPORT_DECL, this::visitImportDecl);
+        //addVisit(IMPORT_DECL, this::visitImportDecl);
         addVisit(METHOD_CALL, this::visitMethodCall);
         addVisit("ExprStmt", this::visitExprStmt);
         addVisit(IF_STMT, this::visitIfStmtOrSwitch);
@@ -216,7 +219,8 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         for (Symbol field : table.getFields()) {
             String fieldName = field.getName();
             String fieldType = ollirTypes.toOllirType(field.getType());
-            code.append(".field public ").append(fieldName).append(fieldType).append(";\n");
+            code.append(".field public ").append(fieldName).append(" ").append(fieldType).append(";\n");
+            System.out.println(">>> FIELD TYPE: " + field.getType().getName());
         }
         code.append("\n");
 
@@ -248,10 +252,26 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
 
     private String visitProgram(JmmNode node, Void unused) {
-
         StringBuilder code = new StringBuilder();
 
+        Set<String> simpleImportNames = new HashSet<>();
+        for (JmmNode importNode : node.getChildren("ImportDecl")) {
+            @SuppressWarnings("unchecked")
+            List<String> parts = (List<String>) importNode.getObject("name");
+            if (parts == null || parts.isEmpty()) continue;
+
+            String fullImport = String.join(".", parts);
+            String simpleName = parts.get(parts.size() - 1);
+
+            if (simpleImportNames.add(simpleName)) {
+                code.append("import ").append(fullImport).append(";\n");
+            } else {
+                System.out.println("WARN: Duplicate class name import ignored: " + fullImport);
+            }
+        }
+
         node.getChildren().stream()
+                .filter(child -> !child.getKind().equals("ImportDecl"))
                 .map(this::visit)
                 .forEach(code::append);
 
@@ -274,6 +294,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         return "";
     }
 
+    /*
     private String visitImportDecl(JmmNode node, Void unused) {
         StringBuilder code = new StringBuilder();
 
@@ -285,7 +306,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         return code.toString();
     }
-
+    */
     private String visitMethodCall(JmmNode node, Void unused) {
         return buildMethodCall(node, true);
     }

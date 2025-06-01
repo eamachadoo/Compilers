@@ -1,0 +1,12 @@
+import foo.Bar;
+
+class TestVirtualCall {
+    public int main() {
+        Bar b;
+        int y;
+        b := new(foo.Bar);
+        invokespecial(b, "<init>").V;
+        y = b.compute();
+        return y;
+    }
+}

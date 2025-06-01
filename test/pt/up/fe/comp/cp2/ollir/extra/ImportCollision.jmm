@@ -1,0 +1,10 @@
+import foo.Bar;
+import baz.Bar;
+
+class ImportCollision {
+    Bar f;
+
+    public int getX() {
+        return 0;
+    }
+}

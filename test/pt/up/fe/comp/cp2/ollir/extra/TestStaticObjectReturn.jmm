@@ -1,0 +1,9 @@
+import foo.Factory;
+
+class TestStaticObjectReturn {
+    public int main() {
+        foo.Bar bar;
+        bar = Factory.createBar();
+        return 0;
+    }
+}

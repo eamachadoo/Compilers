@@ -1,0 +1,9 @@
+import foo.Util;
+
+class TestStaticCall {
+    public int main() {
+        int x;
+        x = Util.getValue();
+        return x;
+    }
+}

@@ -383,5 +383,55 @@ public class OllirTest {
         assertTrue("No getfield should occur for shadowed variable", getFields.isEmpty());
     }
 
+    @Test
+    public void importCollisionTest() {
+        var result = getOllirResult("extra/ImportCollision.jmm");
+        var code = result.getOllirCode();
+
+        System.out.println("OLLIR output for import collision:");
+        System.out.println(code);
+
+        // Apenas um dos dois imports deve estar presente
+        boolean hasFoo = code.contains("import foo.Bar");
+        boolean hasBaz = code.contains("import baz.Bar");
+
+        assertTrue("Expected one import for Bar", hasFoo ^ hasBaz); // XOR: só um pode ser true
+
+        assertTrue("Expected field type to be qualified",
+                code.matches("(?s).*\\.field public f\\.(foo|baz)\\.Bar.*"));
+    }
+
+    @Test
+    public void testStaticCall() {
+        var result = getOllirResult("extra/TestStaticCall.jmm");
+        var code = result.getOllirCode();
+
+        // Check for static call to Util.getValue
+        assertTrue("Expected static call to Util.getValue",
+                code.contains("invokestatic(Util, \"getValue\")"));
+    }
+
+    @Test
+    public void testVirtualCall() {
+        var result = getOllirResult("extra/TestVirtualCall.jmm");
+        var code = result.getOllirCode();
+
+        // Check for virtual call to b.compute()
+        assertTrue("Expected virtual call to b.compute",
+                code.contains("invokevirtual(b, \"compute\")"));
+    }
+
+    @Test
+    public void testStaticObjectReturn() {
+        var result = getOllirResult("extra/TestStaticObjectReturn.jmm");
+        var code = result.getOllirCode();
+
+        // Check for static call to Factory.createBar and assignment to bar
+        assertTrue("Expected static call to Factory.createBar",
+                code.contains("invokestatic(Factory, \"createBar\")"));
+        assertTrue("Expected assignment to bar from static call",
+                code.matches("(?s).*bar\\s*:=.*invokestatic\\(Factory, \"createBar\"\\).*;.*"));
+    }
+
 
 }
