@@ -8,6 +8,7 @@ import pt.up.fe.comp2025.ast.TypeUtils;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static pt.up.fe.comp2025.ast.Kind.*;
 
@@ -43,7 +44,9 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         addVisit("Length", this::visitLength);
         addVisit(ARRAY_ACCESS, this::visitArrayAccess);
         addVisit(METHOD_CALL, this::visitMethodCall);
+        addVisit("SimpleMethodCall", this::visitMethodCall);
         addVisit("NewObject", this::visitNewObject);
+        addVisit(ARRAY, this::visitArray);
 
         setDefaultVisit(this::defaultVisit);
     }
@@ -53,6 +56,36 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         String ollirIntType = ollirTypes.toOllirType(intType);
         String code = node.get("name") + ollirIntType;
         return new OllirExprResult(code);
+    }
+
+    private OllirExprResult visitArray(JmmNode node, Void unused) {
+
+        List<JmmNode> elems = node.getChildren();
+        int length         = elems.size();
+
+        Type elemType = types.getExprType(elems.get(0), table);
+        Type arrType = new Type(elemType.getName(), true);
+
+        String oElem = ollirTypes.toOllirType(elemType);
+        String oArr = ollirTypes.toOllirType(arrType);
+
+        String arrTemp = ollirTypes.nextTemp() + oArr;
+        StringBuilder sb = new StringBuilder();
+
+        sb.append(arrTemp).append(" :=").append(oArr)
+                .append(" new(array, ").append(length).append(".i32)")
+                .append(oArr).append(END_STMT);
+
+        for (int i = 0; i < length; i++) {
+            OllirExprResult e = visit(elems.get(i));
+            sb.append(e.getComputation());
+            sb.append(arrTemp).append('[').append(i).append(".i32]")
+                    .append(oElem)
+                    .append(" :=").append(oElem).append(' ')
+                    .append(e.getCode()).append(END_STMT);
+        }
+
+        return new OllirExprResult(arrTemp, sb);
     }
 
 
@@ -234,61 +267,58 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
     }
 
     public String generateMethodCall(JmmNode node, boolean useTempVar) {
-        StringBuilder code = new StringBuilder();
 
-        JmmNode targetExpr = node.getChild(0);
-        String methodName = node.get("name");
+        boolean isSimpleCall = node.getKind().equals("SimpleMethodCall");
+        StringBuilder code   = new StringBuilder();
 
-        OllirExprResult targetResult = visit(targetExpr);
-        code.append(targetResult.getComputation());
+        String targetCode;
+        if (isSimpleCall) {
+            targetCode = table.getClassName();
+        } else {
+            JmmNode targetExpr = node.getChild(0);
+            OllirExprResult tgtRes = visit(targetExpr);
+            code.append(tgtRes.getComputation());
+
+            targetCode = targetExpr.getKind().equals(VAR_REF_EXPR.name())
+                    ? targetExpr.get("name")
+                    : tgtRes.getCode();
+        }
 
         List<OllirExprResult> argResults = new ArrayList<>();
-        for (int i = 1; i < node.getNumChildren(); i++) {
-            OllirExprResult argResult = visit(node.getChild(i));
-            code.append(argResult.getComputation());
-            argResults.add(argResult);
+        int firstArg = isSimpleCall ? 0 : 1;
+        for (int i = firstArg; i < node.getNumChildren(); i++) {
+            OllirExprResult res = visit(node.getChild(i));
+            code.append(res.getComputation());
+            argResults.add(res);
         }
 
-        Type returnType;
+        List<String> argCodes = argResults.stream()
+                .map(OllirExprResult::getCode)
+                .filter(c -> !c.isBlank())
+                .collect(Collectors.toList());
+
+        Type retType;
         try {
-            returnType = types.getExprType(node, table);
+            retType = types.getExprType(node, table);
         } catch (RuntimeException e) {
-            if (e.getMessage().startsWith("Method not found")) {
-                String targetName = targetExpr.getKind().equals("VarRefExpr") ? targetExpr.get("name") : "";
-                boolean isImported = table.getImports().stream()
-                        .anyMatch(imp -> imp.endsWith("." + targetName) || imp.equals(targetName));
-                if (isImported) {
-                    returnType = TypeUtils.newVoidType();
-                } else {
-                    throw e;
-                }
-            } else {
-                throw e;
-            }
+            retType = TypeUtils.newVoidType();
         }
+        String ollirRet = ollirTypes.toOllirType(retType);
 
-        String returnOllirType = ollirTypes.toOllirType(returnType);
-
-        String resultVar = null;
         if (useTempVar) {
-            resultVar = ollirTypes.nextTemp() + returnOllirType;
-            code.append(resultVar).append(" :=").append(returnOllirType).append(" ");
+            code.append(ollirTypes.nextTemp())
+                    .append(ollirRet).append(" :=").append(ollirRet).append(' ');
         }
 
-        code.append("invokestatic(");
-        if (targetExpr.getKind().equals("VarRefExpr")) {
-            code.append(targetExpr.get("name"));
-        } else {
-            code.append(targetResult.getCode());
-        }
-        code.append(", \"").append(methodName).append("\"");
+        code.append("invokestatic(")
+                .append(targetCode)
+                .append(", \"").append(node.get("name")).append("\"");
 
-        for (OllirExprResult arg : argResults) {
-            code.append(", ").append(arg.getCode());
+        if (!argCodes.isEmpty()) {
+            code.append(", ").append(String.join(", ", argCodes));
         }
 
-        code.append(")").append(returnOllirType).append(END_STMT);
-
+        code.append(')').append(ollirRet).append(END_STMT);
         return code.toString();
     }
 

@@ -100,7 +100,7 @@ public class TypeUtils {
      */
     public Type getExprType(JmmNode expr, SymbolTable table) {
         return switch (expr.getKind()) {
-            case "IntegerLiteral" -> newIntType();
+            case "IntegerLiteral", "Length" -> newIntType();
             case "BooleanLiteral" -> newBooleanType();
             case "StringLiteral" -> newStringType();
             case "BinaryExpr" -> getBinaryExprType(expr, table);
@@ -109,7 +109,7 @@ public class TypeUtils {
             case "NewArray" -> getNewArrayType(expr, table);
             case "This" -> new Type(table.getClassName(), false);
             case "VarRefExpr" -> getVarRefExprType(expr, table);
-            case "MethodCall" -> getMethodCallReturnType(expr, table);
+            case "MethodCall", "SimpleMethodCall" -> getMethodCallReturnType(expr, table);
             case "ArrayAccess" -> {
                 var baseExpr = expr.getChild(0);
                 var baseType = getExprType(baseExpr, table);
@@ -122,12 +122,8 @@ public class TypeUtils {
                 var baseExpr = expr.getChild(0);
                 var baseType = getExprType(baseExpr, table);
                 var propertyName = expr.get("name");
-                
-                // For now, we'll assume the property is of type int
-                // In a real implementation, you would look up the property type in the class definition
                 yield newIntType();
             }
-            case "Length" -> newIntType();
             case "Not" -> {
                 var operandType = getExprType(expr.getChild(0),table);
                 if (!operandType.getName().equals("boolean") || operandType.isArray()) {
@@ -248,8 +244,9 @@ public class TypeUtils {
     }
 
     public Type getMethodCallReturnType(JmmNode methodCallNode, SymbolTable table) {
-        if (!methodCallNode.getKind().equals("MethodCall")) {
-            throw new RuntimeException("Expected a MethodCall node: " + methodCallNode);
+        if (!methodCallNode.getKind().equals("MethodCall") &&
+                !methodCallNode.getKind().equals("SimpleMethodCall")) {
+            throw new RuntimeException("Expected a Method/ SimpleMethodCall: " + methodCallNode);
         }
 
         String methodName = methodCallNode.get("name");

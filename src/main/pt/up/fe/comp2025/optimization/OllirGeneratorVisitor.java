@@ -54,12 +54,22 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit(ASSIGN_STMT, this::visitAssignStmt);
         addVisit(IMPORT_DECL, this::visitImportDecl);
         addVisit(METHOD_CALL, this::visitMethodCall);
+        addVisit("SimpleMethodCall", this::visitMethodCall);
         addVisit("ExprStmt", this::visitExprStmt);
         addVisit(IF_STMT, this::visitIfStmtOrSwitch);
         addVisit("WhileStmt", this::visitWhileStmt);
         addVisit("ArrayAssignStmt", this::visitArrayAssignStmt);
+        addVisit(STMT, this::visitStmt);
 
         setDefaultVisit(this::defaultVisit);
+    }
+
+    private String visitStmt(JmmNode node, Void unused) {
+        StringBuilder code = new StringBuilder();
+        for (JmmNode child : node.getChildren()) {
+            code.append(visit(child));   // keep everything children return
+        }
+        return code.toString();
     }
 
     private String visitAssignStmt(JmmNode node, Void unused) {
@@ -293,13 +303,15 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     private String visitExprStmt(JmmNode node, Void unused) {
         JmmNode expr = node.getChild(0);
 
-        if (expr.getKind().equals("MethodCall")) {
+        if (expr.getKind().equals("MethodCall")       ||
+                expr.getKind().equals("SimpleMethodCall")) {
             return buildMethodCall(expr, false);
         }
 
-        OllirExprResult exprResult = exprVisitor.visit(expr);
-        return exprResult.getComputation();
+        OllirExprResult res = exprVisitor.visit(expr);
+        return res.getComputation();
     }
+
 
     private String buildMethodCall(JmmNode expr, boolean useTempVar) {
         return exprVisitor.generateMethodCall(expr, useTempVar);
